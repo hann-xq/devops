@@ -2,25 +2,48 @@
 
 file="$1"
 
-# Parse the file data.md with bash and add to the database by sending a POST HTTP request to the backend end point for goals.
+send_post_request(){
+ 
+  local name="$1"
+  local targetPercentage="$2"
+  local clean_targetPer=$(echo "$targetPercentage" | awk '{print 0+$1}')
+  
+  json_string=$(
+  jq --null-input \
+    --arg name "${name}" \
+    --argjson targetPercentage "${clean_targetPer}" \
+    '{name: $name, targetPercentage: $targetPercentage}'
+   )
+  
+     curl \
+                http://localhost:8000/api/goals \
+                --request POST \
+                --header 'Content-Type: application/json' \
+                --data "$json_string" 
+}
 
+# Parse the file data.md with bash and add to the database by sending a POST HTTP request to the backend end point for goals.
 parse_result(){
   local key
   local value
+  local name
+  local targetPercentage
 
   while read line; do
-
-    awk -F'|' ' NR > 2 && !/^--/ { print $2, $3 } ' | while read key value
+    awk -F'|' ' NR > 1 && !/^--/ { print $2, $3 } ' | while read key value
        do
         
         key="$key"
         value="$value"
        
-        # curl -H 'Content-Type: application/json' \
-        #      -d '{ "Key":"$key","Value":"$value"}' \
-        #      -X POST \ http://example.com/posts
-       
-        echo "${key}:${value}"
+       if [ "$key" == "goal" ]; then
+            name=$value
+            send_post_request "$name" "$targetPercentage"
+
+        elif [ "$key" == "target" ]; then
+            targetPercentage=$value
+        fi       
+        
         done
   done < "$file"
 }
@@ -28,13 +51,3 @@ parse_result(){
 parse_result
 
 # Make sure the backend end point is configurable by using environment variables. The script needs to work with input files, so pass `data.md` as an argument to the script.
-
-
-
-
-# The json format in which your need to post the data has to look like this:
-# { 
-#     "name": "Custom NSE sticker (unique for this year!)",
-#     "targetPercentage": 25,
-# }
-
