@@ -1,2 +1,58 @@
 services:
+  php-backend:
+    container_name: php-backend
+    build:
+      context: ./backend
+    volumes:
+      - ./backend:/var/www
+    environment:
+      APP_ENV: production
+      APP_DEBUG: false
+      DB_CONNECTION: pgsql
+      DB_HOST: localhost
+      DB_PORT: 8081
+      DB_DATABASE: laravel
+      DB_USERNAME: user
+      DB_PASSWORD: password
+    depends_on:
+      - database
+    networks:
+      - laravel_network
+
+  nginx-webserver:
+    container_name: nginx-webserver
+    image: nginx:latest
+    volumes:
+      - ./backend/nginx.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - 8000:80
+    depends_on:
+      - php-backend
+    networks:
+      - laravel_network
+
+  database:
+    container_name: database
+    image: postgres
+    environment:
+      POSTGRES_DB: laravel
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    networks:
+      - laravel_network
   
+  frontend:
+    container_name: frontend
+    image: nginx
+    volumes:
+      - ./frontend/dist:/usr/share/nginx/html
+    ports:
+      - 8080:80
+
+networks:
+  laravel_network:
+
+volumes:
+  dbdata:

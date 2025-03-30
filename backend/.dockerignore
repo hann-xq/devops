@@ -1,0 +1,5 @@
+.gitignore
+.gitattributes
+tests/
+vendor/
+node_modules
