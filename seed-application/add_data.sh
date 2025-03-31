@@ -1,6 +1,12 @@
 #!/bin/bash
 
 file="$1"
+source ../backend/.env
+mypart="8000/api/goals"
+APP_URL=$(grep 'APP_URL=' ../backend/.env)
+echo $APP_URL
+URL="${APP_URL}":"$mypart"
+echo "$URL"
 
 send_post_request(){
  
@@ -16,7 +22,7 @@ send_post_request(){
    )
   
      curl \
-                http://localhost:8000/api/goals \
+                 "URL" \
                 --request POST \
                 --header 'Content-Type: application/json' \
                 --data "$json_string" 
