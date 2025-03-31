@@ -1,5 +1,7 @@
 .gitignore
 .gitattributes
+.env
+database/schema/sqlite-schema.sql
 tests/
 vendor/
 node_modules
