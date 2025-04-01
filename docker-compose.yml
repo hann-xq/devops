@@ -17,8 +17,7 @@ services:
 
   php-backend:
     container_name: php-backend
-    build:
-      context: ./backend
+    build: ./backend
     environment:
       APP_ENV: production
       APP_DEBUG: true
@@ -47,6 +46,13 @@ services:
     networks:
       - laravel_network
 
+  seeder-app:
+    container_name: seeder-app
+    build: ./seed-application
+    depends_on:
+      - php-backend
+    networks:
+      - laravel_network
   
   frontend:
     container_name: frontend
