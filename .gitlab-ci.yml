@@ -1,0 +1,18 @@
+stages:
+  - install
+  - build
+  - deploy
+
+install:
+  stage: install
+  script:
+
+
+build:
+  stage: build
+  script:
+
+deploy:
+  stage:
+  script:
+  

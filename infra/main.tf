@@ -65,38 +65,7 @@ resource "aws_route_table_association" "subnet_association_exam" {
   route_table_id = aws_route_table.route_table_exam.id
 }
 
-# database
  resource "aws_instance" "app_server" {
-   ami           = "ami-0f9de6e2d2f067fca"
-   instance_type = "t2.micro"
-   #this is the config file
-   security_groups = [aws_security_group.web_sg_tf.name]
-
-  user_data = templatefile("userdata.tpl",{
-    repo_url = var.repo_url})
-
-   tags = {
-    Name = var.instance_name
-   }
- }
-
-#backend
-  resource "aws_instance" "app_server" {
-   ami           = "ami-0f9de6e2d2f067fca"
-   instance_type = "t2.micro"
-   #this is the config file
-   security_groups = [aws_security_group.web_sg_tf.name]
-
-  user_data = templatefile("userdata.tpl",{
-    repo_url = var.repo_url})
-
-   tags = {
-    Name = var.instance_name
-   }
- }
-
-#frontend
-  resource "aws_instance" "app_server" {
    ami           = "ami-0f9de6e2d2f067fca"
    instance_type = "t2.micro"
    #this is the config file
