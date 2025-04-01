@@ -19,7 +19,7 @@ send_post_request(){
    )
   
      curl \
-                 "http://localhost:8000/api/goals" \
+                 "$WEBSERVER_URL" \
                 --request POST \
                 --header 'Content-Type: application/json' \
                 --data "$json_string" 
