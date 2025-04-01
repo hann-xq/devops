@@ -45,12 +45,20 @@ services:
       - php-backend
     networks:
       - laravel_network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "nginx-webserver" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   seeder-app:
     container_name: seeder-app
     build: ./seed-application
+    environment:
+      - WEBSERVER_URL=http://nginx-webserver/api/goals
     depends_on:
-      - php-backend
+      nginx-webserver:
+        condition: service_healthy
     networks:
       - laravel_network
   
