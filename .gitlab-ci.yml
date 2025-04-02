@@ -49,7 +49,7 @@ backend-test:
     - install-backend
   script:
     - cd backend
-    - mkdir -p tests/Unit && cp -r tests/* tests/Unit/
+    - cp -r tests/* tests/Unit
     - php artisan test
 
 frontend-build:
