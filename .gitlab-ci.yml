@@ -38,6 +38,7 @@ install-backend:
     - composer install
     - cp .env.example .env
     - sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env
+    - sed -i 's|DB_DATABASE=.*|DB_DATABASE='$(pwd)'/database/database.sqlite|' .env
     - touch database/database.sqlite
     - chmod 600 .env
     - php artisan key:generate
@@ -49,6 +50,7 @@ backend-test:
     - install-backend
   script:
     - cd backend
+    - php artisan migrate
     - php artisan test
 
 frontend-build:
