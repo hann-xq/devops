@@ -1,0 +1,64 @@
+stages:
+  - install
+  - test
+  - build
+
+cache:
+  - key: 
+      files:
+        - package-lock.json
+    paths:
+      - frontend/node_modules
+  - key: 
+      files:
+        - composer.lock
+    paths:
+      - backend/vendor
+      - backend/database/database.sqlite
+
+install-frontend:
+  image: node:20.11.0
+  stage: install
+  script:
+    - cd frontend
+    - apt update
+    - npm install
+
+install-backend:
+  image: php:8.4-fpm
+  stage: install
+  services:
+    - postgres:16
+  script:
+    - cd backend
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - composer install
+    - cp .env.example .env
+    - sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=sqlite/' .env
+    - sed -i 's|DB_DATABASE=.*|DB_DATABASE='$(pwd)'/database/database.sqlite|' .env
+    - touch database/database.sqlite
+    - chmod 600 .env
+    - php artisan key:generate
+
+backend-test:
+  image: php:8.4-fpm
+  stage: test
+  dependencies:
+    - install-backend
+  script:
+    - cd backend
+    - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
+    - php artisan test
+
+frontend-build:
+  image: node:20.11.0
+  stage: build
+  dependencies:
+    - install-frontend
+  script:
+    - cd frontend
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+    expire_in: 7 days
