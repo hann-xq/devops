@@ -49,7 +49,6 @@ backend-test:
     - install-backend
   script:
     - cd backend
-    - cp -r tests/* tests/Unit
     - php artisan test
 
 frontend-build:
