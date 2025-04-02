@@ -1,0 +1,64 @@
+variables:
+  PGUSER: postgres
+  POSTGRES_DB: laravel
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: password
+
+stages:
+  - install
+  - test
+  - build
+
+cache:
+  - key: 
+      files:
+        - package-lock
+    paths:
+      - frontend/node_modules
+  - key: 
+      files:
+        - composer.lock
+    paths:
+      - backend/vendor
+
+install-frontend:
+  image: node:20.11.0
+  stage: install
+  script:
+    - cd frontend
+    - apt update
+    - npm install
+  rules:
+    - when: always
+
+install-backend:
+  image: php:8.4-fpm
+  stage: install
+  script:
+    - cd backend
+    - apt-get update && apt-get install -y unzip libpq-dev && docker-php-ext-install pdo pdo_pgsql
+    - composer install
+    - cp .env.example .env
+    - php artisan key:generate
+
+backend-test:
+  image: php:8.4-fpm
+  stage: test
+  dependencies:
+    - install
+  script:
+    - cd backend
+    - php artisan test
+
+frontend-build:
+  image: node:20.11.0
+  stage: build
+  dependencies:
+    - install
+  script:
+    - cd frontend
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+    expire_in: 7 days
