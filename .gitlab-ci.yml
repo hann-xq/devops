@@ -1,8 +1,5 @@
 variables:
-  PGUSER: postgres
-  POSTGRES_DB: laravel
-  POSTGRES_USER: postgres
-  POSTGRES_PASSWORD: password
+
 
 stages:
   - install
@@ -12,7 +9,7 @@ stages:
 cache:
   - key: 
       files:
-        - package-lock
+        - package-lock.json
     paths:
       - frontend/node_modules
   - key: 
@@ -28,24 +25,26 @@ install-frontend:
     - cd frontend
     - apt update
     - npm install
-  rules:
-    - when: always
 
 install-backend:
   image: php:8.4-fpm
   stage: install
+  services:
+    - postgres:16
   script:
     - cd backend
-    - apt-get update && apt-get install -y unzip libpq-dev && docker-php-ext-install pdo pdo_pgsql
+    - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install
     - cp .env.example .env
+    - chmod 600 .env
     - php artisan key:generate
 
 backend-test:
   image: php:8.4-fpm
   stage: test
   dependencies:
-    - install
+    - install-backend
   script:
     - cd backend
     - php artisan test
@@ -54,7 +53,7 @@ frontend-build:
   image: node:20.11.0
   stage: build
   dependencies:
-    - install
+    - install-frontend
   script:
     - cd frontend
     - npm run build
