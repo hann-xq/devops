@@ -17,6 +17,7 @@ cache:
         - composer.lock
     paths:
       - backend/vendor
+      - backend/database/database.sqlite
 
 install-frontend:
   image: node:20.11.0
