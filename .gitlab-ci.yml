@@ -27,8 +27,6 @@ install-frontend:
 install-backend:
   image: php:8.4-fpm
   stage: install
-  services:
-    - postgres:16
   script:
     - cd backend
     - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
