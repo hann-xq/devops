@@ -1,6 +1,3 @@
-variables:
-
-
 stages:
   - install
   - test
@@ -34,7 +31,6 @@ install-backend:
     - postgres:16
   script:
     - cd backend
-    - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
     - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install
     - cp .env.example .env
@@ -51,6 +47,7 @@ backend-test:
     - install-backend
   script:
     - cd backend
+    - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
     - php artisan test
 
 frontend-build:
