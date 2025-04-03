@@ -54,11 +54,13 @@ build-backend:
   stage: build
   services: 
     - docker:dind
+  variables:
+    IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG 
   script:
     - cd backend
     - echo "$DEPLOY_TOKEN_PASSWORD" | docker login $CI_REGISTRY -u $DEPLOY_TOKEN_USER --password-stdin
-    - docker build -q .
-    - docker push .
+    - docker build -q -t $IMAGE_TAG .
+    - docker push $IMAGE_TAG
 
 build-frontend:
   image: node:20.11.0
