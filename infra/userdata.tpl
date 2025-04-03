@@ -2,14 +2,13 @@
 sudo apt update 
 sudo apt install -y git curl
 
+# nmv installation
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt-get install -y nodejs  
 
-# Verify the installed versions
-node -v  # Should show v20+
-npm -v   # Should be compatible (>=8)
+node -v 
+npm -v   
 
-# Now update npm to the latest version
 npm install -g npm@latest
 
 mkdir -p app
@@ -34,11 +33,7 @@ https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_C
 sudo tee /etc/apt/sources.list.d/docker.list > /dev/nullsudo apt-get update
 
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo apt update
 sudo apt install -y docker.io
-
-# Install Docker
-sudo apt install -y docker-ce docker-ce-cli containerd.io
 
 # Install Docker Compose
 sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
