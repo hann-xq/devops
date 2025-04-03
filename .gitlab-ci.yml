@@ -52,7 +52,8 @@ test-backend:
 build-backend:
   image: docker
   stage: build
-  services: docker-dind
+  services: 
+    - docker:dind
   script:
     - cd backend
     - echo "$CI_DEPLOY_PASSWORD" | docker login $CI_REGISTRY -u $CI_DEPLOY_USER --password-stdin
