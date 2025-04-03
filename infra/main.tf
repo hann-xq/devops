@@ -85,6 +85,13 @@ resource "aws_route_table_association" "subnet_association_exam" {
   }
 
    ingress {
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  # Restrict to specific IPs in production!
+  }
+
+     ingress {
     from_port   = 8000
     to_port     = 8000
     protocol    = "tcp"
