@@ -56,7 +56,7 @@ build-backend:
     - docker:dind
   script:
     - cd backend
-    - echo "$CI_DEPLOY_PASSWORD" | docker login $CI_REGISTRY -u $CI_DEPLOY_USER --password-stdin
+    - docker login -u $CI_DEPLOY_USER -p $CI_DEPLOY_PASSWORD $CI_REGISTRY --password-stdin
     - docker build -q .
     - docker push .
 
