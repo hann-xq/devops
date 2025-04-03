@@ -58,9 +58,23 @@ function screenLoop() {
  */
 async function loadFromAPI() {
   let success = true;
+  let ip = await getEC2PublicIP();  
+    let apiUrl = 'http://127.0.0.1:8000/api'; 
+
+    if (ip) {
+        apiUrl = `http://${ip}:8000/api`;
+    } else {
+        // If no EC2 IP, use the local IP (only for local development)
+        const localIp = window.location.hostname;  
+        if (localIp) {
+            apiUrl = `http://${localIp}:8000/api`;
+        }
+    }
+
+    console.log("API URL:", apiUrl);
 
   try {
-    const response = await fetch("http://127.0.0.1:8000/api/percentage");
+    const response = await fetch(`${apiUrl}/percentage`);
     percentage = (await response.json()).percentage;
   } catch (error) {
     console.error("Error fetching percentage data:", error);
@@ -68,7 +82,7 @@ async function loadFromAPI() {
   }
 
   try {
-    const response = await fetch("http://127.0.0.1:8000/api/goals");
+    const response = await fetch(`${apiUrl}/goals`);
     goals = await response.json();
   } catch (error) {
     console.error("Error fetching goals data:", error);
@@ -76,6 +90,21 @@ async function loadFromAPI() {
   }
 
   return success;
+}
+
+/**
+ * Fetches the EC2 public IP
+ */
+
+async function getEC2PublicIP() {
+  try {
+      const response = await fetch('http://169.254.169.254/latest/meta-data/public-ipv4');
+      const ip = await response.text();
+      return ip;
+  } catch (error) {
+      console.error("Error fetching EC2 IP:", error);
+      return null; // Return null if EC2 IP fetch fails
+  }
 }
 
 /**
