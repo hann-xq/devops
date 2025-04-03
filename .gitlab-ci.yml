@@ -39,7 +39,7 @@ install-backend:
     - chmod 600 .env
     - php artisan key:generate
 
-backend-test:
+test-backend:
   image: php:8.4-fpm
   stage: test
   dependencies:
@@ -49,7 +49,17 @@ backend-test:
     - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
     - php artisan test
 
-frontend-build:
+build-backend:
+  image: docker
+  stage: build
+  services: docker-dind
+  script:
+    - cd backend
+    - echo "$CI_DEPLOY_PASSWORD" | docker login $CI_REGISTRY -u $CI_DEPLOY_USER --password-stdin
+    - docker build -q .
+    - docker push .
+
+build-frontend:
   image: node:20.11.0
   stage: build
   dependencies:
