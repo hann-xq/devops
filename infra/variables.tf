@@ -10,5 +10,4 @@ variable "subnet_cidrs" {
 variable "repo_url"{
  description = "GitLab repo URL"
  type = string
- default = "https://gitlab+deploy-token-7756013/gldt-ih-JNQ7zoiqgJgZpn7c-@gitlab.com/saxionnl/hbo-ict/2.3-devops/2024-2025/exam-regular/13.git"
 }

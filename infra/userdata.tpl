@@ -9,19 +9,11 @@ sudo apt-get install -y nodejs
 node -v 
 npm -v   
 
-npm install -g npm@latest
-
-mkdir -p app
-cd app
-GITLAB_USER="gitlab+deploy-token-7756013"
-DEPLOY_TOKEN="gldt-ih-JNQ7zoiqgJgZpn7c-"
-REPO_URL="https://$GITLAB_USER:$DEPLOY_TOKEN@gitlab.com/saxionnl/hbo-ict/2.3-devops/2024-2025/exam-regular/13.git"
-sudo git clone $REPO_URL
+sudo git clone ${repo_url}
 cd 13
-pwd
+
 
 # Add Docker's official GPG key:
-sudo apt update
 sudo apt  -y install ca-certificates curl
 sudo install -m 0755 -d /etc/apt/keyrings
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
@@ -32,20 +24,22 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.
 https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
 sudo tee /etc/apt/sources.list.d/docker.list > /dev/nullsudo apt-get update
 
+# Install Docker
+sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-sudo apt install -y docker.io
 
 # Install Docker Compose
-sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
-sudo chmod +x /usr/local/bin/docker-compose
-sudo ln -s /usr/local/bin/docker-compose /usr/bin/docker-compose
+sudo apt-get update
+sudo apt-get install docker-compose-plugin 
 
-# Verify installation
-docker-compose --version
+sudo bash dockerize.sh build
 
 sudo systemctl enable docker
 sudo systemctl restart docker
 sudo systemctl status docker
 
-sudo bash dockerize.sh build
 sudo bash dockerize.sh run
+
+
+
+
