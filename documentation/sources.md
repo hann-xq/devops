@@ -11,3 +11,7 @@ used the source to learn how to parse the data
 (https://unix.stackexchange.com/questions/709091/removing-percentage-symbol)
 
 # Assigment 2 
+
+# Assignment 4
+[generating ssh keys](https://stackoverflow.com/questions/49743220/how-to-create-an-ssh-key-in-terraform)
+
