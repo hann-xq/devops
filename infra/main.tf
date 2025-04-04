@@ -124,16 +124,154 @@ resource "aws_key_pair" "generated_key" {
   }
 }
 
- resource "aws_instance" "app_server" {
-   ami           = "ami-0f9de6e2d2f067fca"
-   instance_type = "t2.micro"
-   vpc_security_group_ids = [aws_security_group.web_sg_exam.id]
-   key_name = aws_key_pair.generated_key.key_name
-   subnet_id  = aws_subnet.subnets["10.0.1.0/24"].id
+resource "aws_autoscaling_group" "ag_exam" {
+  name                      = "ag-exam"
+  max_size                  = 4
+  min_size                  = 2
+  health_check_grace_period = 300
+  target_group_arns = [aws_lb_target_group.web_tg.arn]  
+  health_check_type = "ELB"
+  desired_capacity          = 2
+  force_delete              = true
+  vpc_zone_identifier       = [for s in aws_subnet.subnets:s.id]
+  
 
-  user_data = templatefile("userdata.tpl",{repo_url=var.repo_url})
+  launch_template {
+    id = aws_launch_template.instance.id
+    version = "$Latest"
+  }
+  
+   tag {
+    key                 = "Autoscaling-group"
+    value               = "Autoscalling"
+    propagate_at_launch = true
+  }
+
+}
+
+ resource "aws_launch_template" "instance" {
+  name_prefix   = "app_instance"
+  image_id           = "ami-0f9de6e2d2f067fca"
+  instance_type = "t2.micro"
+  key_name = aws_key_pair.generated_key.key_name
+  
+  user_data = base64encode(templatefile("userdata.tpl",{repo_url=var.repo_url}))
+
+  network_interfaces {
+    associate_public_ip_address = true  
+    security_groups             = [aws_security_group.web_sg_exam.id]
+  }
 
    tags = {
     Name = "MyServer"
    }
  }
+
+ resource "aws_autoscaling_policy" "ag_policy" {
+  name                   = "cpu-scale-out-policy"
+  policy_type            = "TargetTrackingScaling"
+  autoscaling_group_name = aws_autoscaling_group.ag_exam.name
+  
+   target_tracking_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+
+    target_value = 5.0
+  }
+}
+
+resource "aws_lb" "web_alb" {
+  name               = "web-alb-tf"
+  internal           = false  
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.alb_sg.id]
+  subnets            = [for s in aws_subnet.subnets : s.id] 
+
+  tags = {
+    Name = "web-alb"
+  }
+}
+
+resource "aws_security_group" "alb_sg" {
+  name        = "alb-sg-tf"
+  description = "Allow HTTP/HTTPS traffic to ALB"
+  vpc_id      = aws_vpc.vpc_exam.id
+
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  
+  }
+
+  ingress {
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  
+  }
+
+   ingress {
+    from_port   = 8000
+    to_port     = 8000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_lb_target_group" "web_tg" {
+  name     = "web-tg-tf"
+  port     = 8000  
+  protocol = "HTTP"
+  vpc_id   = aws_vpc.vpc_exam.id
+
+  health_check {
+    path                = "/"  
+    interval            = 30
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 2
+    matcher             = "200-399"  
+  }
+}
+
+resource "aws_lb_listener" "web_listener" {
+  load_balancer_arn = aws_lb.web_alb.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.web_tg.arn
+  }
+}
+
+# resource "aws_db_instance" "default" {
+#   allocated_storage    = 10
+#   db_name              = "mydb"
+#   engine               = "mysql"
+#   engine_version       = "8.0"
+#   instance_class       = "db.t3.micro"
+#   username             = "foo"
+#   password             = "foobarbaz"
+#   parameter_group_name = "default.mysql8.0"
+#   skip_final_snapshot  = true
+# }
+
+# provider "postgresql" {
+#   host            = "postgres_server_ip"
+#   port            = 5432
+#   database        = "postgres"
+#   username        = var.db_username
+#   password        = var.db_password
+#   sslmode         = "require"
+#   connect_timeout = 15
+# }
