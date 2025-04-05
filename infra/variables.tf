@@ -11,3 +11,15 @@ variable "repo_url"{
  description = "GitLab repo URL"
  type = string
 }
+
+variable "gitLab_environment" {
+  type = string
+}
+
+variable "username" {
+  type = string
+}
+
+variable "token" {
+  type = string
+}

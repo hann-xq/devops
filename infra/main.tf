@@ -8,6 +8,14 @@ terraform {
   }
 
   required_version = ">= 1.2.0"
+
+  backend "http" {
+    address = "https://gitlab.com/api/v4/projects/68302072/terraform/state/${var.gitlab_environment}"
+    lock_address = "https://gitlab.com/api/v4/projects/68302072/terraform/state/${var.gitlab_environment}/lock"
+    unlock_address = "https://gitlab.com/api/v4/projects/68302072/terraform/state/${var.gitlab_environment}/lock"
+    username = var.username
+    password = var.token
+  }
 }
 
 provider "aws" {
