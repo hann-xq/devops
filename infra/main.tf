@@ -132,7 +132,7 @@ resource "aws_key_pair" "aws_key_pair" {
    key_name = aws_key_pair.aws_key_pair.key_name
    subnet_id  = aws_subnet.subnets["10.0.1.0/24"].id
 
-  user_data = templatefile("userdata.tpl",{repo_url=var.repo_url})
+    user_data = templatefile("userdata.tpl")
 
    tags = {
     Name = "MyServer"
