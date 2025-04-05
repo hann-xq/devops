@@ -94,7 +94,7 @@ terraform-setup:
     - echo "lock_address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}/lock\"" >> backend.auto.hcl
     - echo "unlock_address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}/lock\"" >> backend.auto.hcl
     - echo "username = \"$DEPLOY_TOKEN_USER\"" >> backend.auto.hcl
-    - echo "password = \"$DEPLOY_TOKEN_USER\"" >> backend.auto.hcl
+    - echo "password = \"$DEPLOY_TOKEN_PASSWORD\"" >> backend.auto.hcl
     - cat backend.auto.hcl
     - terraform init -backend-config=backend.auto.hcl
     - terraform apply
