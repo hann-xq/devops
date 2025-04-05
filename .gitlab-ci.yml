@@ -100,7 +100,7 @@ deploy-backend:
   script: 
     - cd infra
     - terraform init
-    - terraform apply -var-file="gitlab_credentials.tfvars"
+    - terraform apply -var-file="gitlab_credentials.tfvars" -auto-approve
     - terraform output | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 > ../ec2_ip.txt
     - export EC2_IP=$(terraform output | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
     - echo "EC2 IP is $EC2_IP"
