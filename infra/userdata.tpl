@@ -9,8 +9,8 @@ sudo apt-get install -y nodejs
 node -v 
 npm -v   
 
-sudo git clone ${repo_url}
-cd 13
+#udo git clone ${https://gitlab+deploy-token-7756013:gldt-ih-JNQ7zoiqgJgZpn7c-@gitlab.com/saxionnl/hbo-ict/2.3-devops/2024-2025/exam-regular/13.git}
+#d 13
 
 
 # Add Docker's official GPG key:
