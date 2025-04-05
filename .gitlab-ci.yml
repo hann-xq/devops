@@ -1,7 +1,12 @@
+variables:
+    IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+
+
 stages:
   - install
   - test
   - build
+  - deploy
 
 cache:
   - key: 
@@ -53,9 +58,7 @@ build-backend:
   image: docker
   stage: build
   services: 
-    - docker:dind
-  variables:
-    IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG 
+    - docker:dind 
   script:
     - cd backend
     - echo "$DEPLOY_TOKEN_PASSWORD" | docker login $CI_REGISTRY -u $DEPLOY_TOKEN_USER --password-stdin
@@ -74,3 +77,43 @@ build-frontend:
     paths:
       - frontend/dist/
     expire_in: 7 days
+
+deploy-backend:
+  stage: deploy
+  before_script:
+    - apt-get update && apt-get install -y openssh-client
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+  script:
+    - cd infra
+    - terraform init
+    - terraform apply -var-file="gitlab_credentials.tfvars"
+    - terraform output | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 > ../ec2_ip.txt
+    - export EC2_IP=$(terraform output | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
+    - echo "EC2 IP is $EC2_IP"
+    - |
+      ssh -o StrictHostKeyChecking=no ubuntu@$EC2_IP << EOF
+        docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
+        docker pull $IMAGE_TAG
+        docker stop backend || true
+        docker rm backend || true
+        docker run -d $IMAGE_TAG
+      EOF
+  artifacts:
+    paths:
+      - ec2_ip.txt
+
+deploy-frontend:
+  stage: deploy
+  dependencies:
+    - deploy-backend
+    - build-frontend
+  before_script:
+    - apt-get update && apt-get install -y openssh-client
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+  script:
+    - export EC2_IP=$(cat ec2_ip.txt)
+    - scp -o StrictHostKeyChecking=no -r frontend/dist/* ubuntu@$EC2_IP:/var/www/html/

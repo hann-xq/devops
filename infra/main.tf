@@ -115,20 +115,16 @@ resource "tls_private_key" "pk" {
   rsa_bits  = 4096
 }
 
-resource "aws_key_pair" "generated_key" {
+resource "aws_key_pair" "aws_key_pair" {
   key_name   = "key"
-  public_key = tls_private_key.pk.public_key_openssh
-   
-   provisioner "local-exec" {
-    command = "echo '${tls_private_key.pk.private_key_pem}' > ./key.pem"
-  }
+  public_key = file("./public_key.pem")
 }
 
  resource "aws_instance" "app_server" {
    ami           = "ami-0f9de6e2d2f067fca"
    instance_type = "t2.micro"
    vpc_security_group_ids = [aws_security_group.web_sg_exam.id]
-   key_name = aws_key_pair.generated_key.key_name
+   key_name = "key"
    subnet_id  = aws_subnet.subnets["10.0.1.0/24"].id
 
   user_data = templatefile("userdata.tpl",{repo_url=var.repo_url})
@@ -137,3 +133,7 @@ resource "aws_key_pair" "generated_key" {
     Name = "MyServer"
    }
  }
+
+ output "ec2_global_ips" {
+  value = ["${aws_instance.app_server.*.public_ip}"]
+}
