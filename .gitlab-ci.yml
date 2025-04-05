@@ -79,6 +79,7 @@ build-frontend:
     expire_in: 7 days
 
 deploy-backend:
+  image: ubuntu
   stage: deploy
   before_script:
     - apt-get update && apt-get install -y openssh-client
@@ -86,8 +87,8 @@ deploy-backend:
     - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
 
-    - apk add --no-cache curl unzip grep
-    - curl -o terraform.zip https://releases.hashicorp.com/terraform/1.6.6/terraform_1.6.6_linux_amd64.zip
+    - apt-get update && apt-get install -y curl unzip grep
+    - curl -fsSL https://releases.hashicorp.com/terraform/1.6.6/terraform_1.6.6_linux_amd64.zip -o terraform.zip
     - unzip terraform.zip
     - mv terraform /usr/local/bin/
     - terraform version
