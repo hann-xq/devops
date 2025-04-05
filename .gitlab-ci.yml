@@ -79,6 +79,7 @@ build-frontend:
     expire_in: 7 days
 
 deploy-backend:
+  image: hashicorp/terraform:latest
   stage: deploy
   before_script:
     - apt-get update && apt-get install -y openssh-client
