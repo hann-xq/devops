@@ -149,12 +149,39 @@ resource "aws_autoscaling_group" "ag_exam" {
 
 }
 
+resource "aws_iam_role" "ec2_role" {
+  name               = "ec2-role"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ec2.amazonaws.com"
+        }
+      },
+    ]
+  })
+}
+
+resource "aws_iam_instance_profile" "ec2_profile" {
+  name = "my-ec2-profile"
+  role = aws_iam_role.ec2_role.name
+}
+
+
+
  resource "aws_launch_template" "instance" {
   name_prefix   = "app_instance"
   image_id           = "ami-0f9de6e2d2f067fca"
   instance_type = "t2.micro"
   key_name = aws_key_pair.generated_key.key_name
-  
+
+  iam_instance_profile {
+    name = aws_iam_instance_profile.ec2_profile.name
+  }
+
   user_data = base64encode(templatefile("userdata.tpl",{repo_url=var.repo_url}))
 
   network_interfaces {
@@ -229,7 +256,7 @@ resource "aws_security_group" "alb_sg" {
 
 resource "aws_lb_target_group" "web_tg" {
   name     = "web-tg-tf"
-  port     = 8000  
+  port     = 8080  
   protocol = "HTTP"
   vpc_id   = aws_vpc.vpc_exam.id
 
@@ -254,24 +281,47 @@ resource "aws_lb_listener" "web_listener" {
   }
 }
 
-# resource "aws_db_instance" "default" {
-#   allocated_storage    = 10
-#   db_name              = "mydb"
-#   engine               = "mysql"
-#   engine_version       = "8.0"
-#   instance_class       = "db.t3.micro"
-#   username             = "foo"
-#   password             = "foobarbaz"
-#   parameter_group_name = "default.mysql8.0"
-#   skip_final_snapshot  = true
-# }
+resource "aws_db_instance" "database" {
+  allocated_storage    = 20
+  storage_type = "gp2"
+  db_name              = "laravel"
+  engine               = "postgres"
+  engine_version       = "12"
+  instance_class       = "db.t3.micro"
+  
+  username             = var.db_username
+  password             = var.db_password
+  multi_az                    = true
+  skip_final_snapshot  = true
+  vpc_security_group_ids = [aws_security_group.db_sg.id] 
+  db_subnet_group_name = aws_db_subnet_group.subnets_db.name 
+  }
 
-# provider "postgresql" {
-#   host            = "postgres_server_ip"
-#   port            = 5432
-#   database        = "postgres"
-#   username        = var.db_username
-#   password        = var.db_password
-#   sslmode         = "require"
-#   connect_timeout = 15
-# }
+
+resource "aws_db_subnet_group" "subnets_db" {
+  name       = "subnet-gr"
+  subnet_ids = [for s in aws_subnet.subnets : s.id]
+
+  tags = {
+    Name = "My DB Subnet Group"
+  }
+}
+
+resource "aws_security_group" "db_sg" {
+  name        = "rds_sg"
+  vpc_id      = aws_vpc.vpc_exam.id
+
+  ingress {
+    from_port   = 5432
+    to_port     = 5432
+    protocol    = "tcp"
+    security_groups = [aws_security_group.web_sg_exam.id] 
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}

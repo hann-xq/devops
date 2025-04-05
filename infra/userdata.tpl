@@ -9,7 +9,7 @@ sudo apt-get install -y nodejs
 node -v 
 npm -v   
 
-sudo git clone ${repo_url}
+sudo git clone -b 6-create-a-backend-with-high-availability ${repo_url}
 cd 13
 
 
@@ -32,13 +32,23 @@ sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin d
 sudo apt-get update
 sudo apt-get install docker-compose-plugin 
 
-sudo bash dockerize.sh build
+curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+unzip awscliv2.zip
+sudo ./aws/install
+
+aws rds describe-db-instances --query "DBInstances[?DBInstanceIdentifier=='myapp-db'].Endpoint.Address" --output text
+
+
+# sudo bash dockerize.sh build
+cd frontend
+sudo npm i
+sudo npm run build 
 
 sudo systemctl enable docker
 sudo systemctl restart docker
 sudo systemctl status docker
 
-sudo bash dockerize.sh run
+# sudo bash dockerize.sh run
 
 
 

@@ -16,12 +16,12 @@ variable "db_username" {
   description = "Database administrator username"
   type        = string
   sensitive   = true
-  default = "admin"
+  default = "nenanana123"
 }
 
 variable "db_password" {
   description = "Database administrator password"
   type        = string
   sensitive   = true
-  default = "pass"
+  default = "passagain123"
 }
