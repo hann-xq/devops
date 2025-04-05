@@ -95,6 +95,7 @@ terraform-setup:
     - echo "unlock_address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}/lock\"" >> backend.auto.hcl
     - echo "username = \"$CI_DEPLOY_USER\"" >> backend.auto.hcl
     - echo "password = \"$CI_DEPLOY_PASSWORD\"" >> backend.auto.hcl
+    - cat backend.auto.hcl
     - terraform init -backend-config=backend.auto.hcl
     - terraform apply
       #-var gitLab_environment=$CI_COMMIT_BRANCH \
