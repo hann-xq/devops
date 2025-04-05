@@ -116,7 +116,7 @@ resource "tls_private_key" "pk" {
 }
 
 resource "aws_key_pair" "aws_key_pair" {
-  key_name   = "key"
+  key_name   = "team_key"
   public_key = file("./public_key.pem")
 }
 
@@ -124,7 +124,7 @@ resource "aws_key_pair" "aws_key_pair" {
    ami           = "ami-0f9de6e2d2f067fca"
    instance_type = "t2.micro"
    vpc_security_group_ids = [aws_security_group.web_sg_exam.id]
-   key_name = "key"
+   key_name = aws_key_pair.aws_key_pair.key_name
    subnet_id  = aws_subnet.subnets["10.0.1.0/24"].id
 
   user_data = templatefile("userdata.tpl",{repo_url=var.repo_url})
