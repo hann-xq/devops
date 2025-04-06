@@ -98,13 +98,16 @@ deploy-backend:
     - echo $DB_HOST
     - export INSTANCE_IPS=$(jq -r '.ec2_global_ips.value | join(" ")' ./infra/tf_output.json)
     - echo $INSTANCE_IPS
-    - eval $(ssh-agent -s)
-    - chmod 400 "$SSH_PRIVATE_KEY"
-    - ssh-add "$SSH_PRIVATE_KEY"
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
+   
     - |
       for IP in $INSTANCE_IPS; do
+      cd ./infra
+      eval $(ssh-agent -s)
+      chmod 400 key.pem
+      ssh-add "key.pem"
+      cd ..
+      mkdir -p ~/.ssh
+      chmod 700 ~/.ssh
         echo $IP
         envsubst '${DB_HOST}' < ./backend/docker-compose.production.yml > ./backend/docker-compose.production.yml
         cat ./backend/docker-compose.production.yml
@@ -132,15 +135,23 @@ deploy-frontend:
     - export INSTANCE_IPS=$(jq -r '.ec2_global_ips.value | join(" ")' ./infra/tf_output.json)
 
     - eval $(ssh-agent -s)
-    - chmod 400 "$SSH_PRIVATE_KEY"
-    - ssh-add "$SSH_PRIVATE_KEY"
+    - chmod 400 "key.pem"
+    - ssh-add "key.pem"
+    - cd ..
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     
     - |
       for IP in $INSTANCE_IPS; do
+       - eval $(ssh-agent -s)
+      chmod 400 "key.pem"
+      ssh-add "key.pem"
+      cd ..
+      mkdir -p ~/.ssh
+      chmod 700 ~/.ssh
       scp -o StrictHostKeyChecking=no -r frontend/dist/ ubuntu@$IP:/home/ubuntu
       ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
+
         docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
         docker pull nginx
         docker run -p 8080:80 --mount type=bind,src=./dist/,dst=/usr/share/nginx/html -d nginx
