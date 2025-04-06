@@ -107,7 +107,7 @@ deploy-backend:
   script:
     - |
       for IP in $INSTANCE_IPS; do
-        envsubst '${DB_HOST}' < docker-compose.production.yml > docker-compose.yml
+        envsubst '${DB_HOST}' < ./backend/docker-compose.production.yml > docker-compose.yml
 
       scp -o StrictHostKeyChecking=no backend/docker-compose.yml ubuntu@$IP:/home/ubuntu/
       scp -o StrictHostKeyChecking=no backend/nginx.conf ubuntu@$IP:/home/ubuntu/
