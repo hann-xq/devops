@@ -41,15 +41,15 @@ install-backend:
     - chmod 600 .env
     - php artisan key:generate
 
-# test-backend:
-  # image: php:8.4-fpm
-  # stage: test
-  # dependencies:
-  #   - install-backend
-  # script:
-  #   - cd backend
-  #   - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
-  #   - php artisan test
+test-backend:
+  image: php:8.4-fpm
+  stage: test
+  dependencies:
+    - install-backend
+  script:
+    - cd backend
+    - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
+    - php artisan test
 
 build-backend:
   image: docker
