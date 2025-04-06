@@ -115,8 +115,8 @@ resource "tls_private_key" "pk" {
   rsa_bits  = 4096
 }
 
-resource "aws_key_pair" "aws_key_pair" {
-  key_name   = "exam_key"
+resource "aws_key_pair" "generetad_key" {
+  key_name   = "keys"
   public_key = tls_private_key.pk.public_key_openssh
 
   provisioner "local-exec" {
@@ -125,19 +125,57 @@ resource "aws_key_pair" "aws_key_pair" {
 
 }
 
- resource "aws_instance" "app_server" {
-   ami           = "ami-0f9de6e2d2f067fca"
-   instance_type = "t2.micro"
-   vpc_security_group_ids = [aws_security_group.web_sg_exam.id]
-   key_name = aws_key_pair.aws_key_pair.key_name
-   subnet_id  = aws_subnet.subnets["10.0.1.0/24"].id
+resource "aws_autoscaling_group" "ag_exam" {
+  name                      = "ag-exam"
+  max_size                  = 2
+  min_size                  = 2
+  health_check_grace_period = 300
+  target_group_arns = [aws_lb_target_group.web_tg.arn]  
+  health_check_type = "ELB"
+  desired_capacity          = 2
+  force_delete              = true
+  vpc_zone_identifier       = [for s in aws_subnet.subnets:s.id]
+  
 
-    user_data = file("userdata.tpl")
+  launch_template {
+    id = aws_launch_template.instance.id
+    version = "$Latest"
+  }
+  
+   tag {
+    key                 = "Autoscaling-group"
+    value               = "Autoscalling"
+    propagate_at_launch = true
+  }
+
+}
+
+ resource "aws_launch_template" "instance" {
+  name_prefix   = "app_instance"
+  image_id           = "ami-0f9de6e2d2f067fca"
+  instance_type = "t2.micro"
+  key_name = aws_key_pair.generetad_key.key_name
+
+  user_data = base64encode(file("userdata.tpl"))
+
+  network_interfaces {
+    associate_public_ip_address = true  
+    security_groups             = [aws_security_group.web_sg_exam.id]
+  }
 
    tags = {
     Name = "MyServer"
    }
  }
+
+ # First add this data source to find instances created by your ASG
+data "aws_instances" "asg_instances" {
+  filter {
+    name   = "tag:aws:autoscaling:groupName"
+    values = [aws_autoscaling_group.ag_exam.name]
+  }
+  depends_on = [aws_autoscaling_group.ag_exam]
+}
 
  resource "aws_s3_bucket" "bucket" {
   bucket = "devops-quynh-ivana-bucket"
@@ -200,9 +238,146 @@ EOF
 }
 
 output "ec2_global_ips" {
-  value = ["${aws_instance.app_server.*.public_ip}"]
+  value = data.aws_instances.asg_instances.public_ips
 }
 
-output "s3_website_url" {
-  value = aws_s3_bucket.bucket.bucket
+ resource "aws_autoscaling_policy" "ag_policy" {
+  name                   = "cpu-scale-out-policy"
+  policy_type            = "TargetTrackingScaling"
+  autoscaling_group_name = aws_autoscaling_group.ag_exam.name
+  
+   target_tracking_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+
+    target_value = 5.0
+  }
+}
+
+resource "aws_lb" "web_alb" {
+  name               = "web-alb-tf"
+  internal           = false  
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.alb_sg.id]
+  subnets            = [for s in aws_subnet.subnets : s.id] 
+
+  tags = {
+    Name = "web-alb"
+  }
+}
+
+resource "aws_security_group" "alb_sg" {
+  name        = "alb-sg-tf"
+  description = "Allow HTTP/HTTPS traffic to ALB"
+  vpc_id      = aws_vpc.vpc_exam.id
+
+  ingress {
+    from_port   = 80
+    to_port     = 80
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  
+  }
+
+  ingress {
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  
+  }
+
+   ingress {
+    from_port   = 8000
+    to_port     = 8000
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]  
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "aws_lb_target_group" "web_tg" {
+  name     = "web-tg-tf"
+  port     = 8080  
+  protocol = "HTTP"
+  vpc_id   = aws_vpc.vpc_exam.id
+
+  health_check {
+    path                = "/"  
+    interval            = 30
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 2
+    matcher             = "200-399"  
+  }
+}
+
+resource "aws_lb_listener" "web_listener" {
+  load_balancer_arn = aws_lb.web_alb.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.web_tg.arn
+  }
+}
+
+resource "aws_db_instance" "database" {
+  allocated_storage    = 20
+  storage_type = "gp2"
+  db_name              = "laravel"
+  engine               = "postgres"
+  engine_version       = "12"
+  instance_class       = "db.t3.micro"
+  
+  username             = "postgres"
+  password             = "password"
+  multi_az                    = true
+  skip_final_snapshot  = true
+  vpc_security_group_ids = [aws_security_group.db_sg.id] 
+  db_subnet_group_name = aws_db_subnet_group.subnets_db.name 
+  }
+
+
+resource "aws_db_subnet_group" "subnets_db" {
+  name       = "subnet-gr1"
+  subnet_ids = [for s in aws_subnet.subnets : s.id]
+
+  tags = {
+    Name = "My DB Subnet Group"
+  }
+}
+
+resource "aws_security_group" "db_sg" {
+  name        = "rds_sg"
+  vpc_id      = aws_vpc.vpc_exam.id
+
+  ingress {
+    from_port   = 5432
+    to_port     = 5432
+    protocol    = "tcp"
+    security_groups = [aws_security_group.web_sg_exam.id] 
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+output "rds_endpoint" {
+  value = aws_db_instance.database.endpoint
+}
+
+output "rds_hostname" {
+  value       = split(":", aws_db_instance.database.endpoint)[0] 
+  description = "RDS hostname only"
 }
