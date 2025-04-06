@@ -95,7 +95,9 @@ deploy-backend:
   before_script:
     - apt-get update && apt-get install -y jq openssh-client gettext
     - export DB_HOST=$(jq -r '.rds_hostname.value' ./infra/tf_output.json)
+    - echo $DB_HOST
     - export INSTANCE_IPS=$(jq -r '.instance_ips.value | join(" ")' ./infra/tf_output.json)
+    - echo $INSTANCE_IPS
     - eval $(ssh-agent -s)
     - chmod 400 "$SSH_PRIVATE_KEY"
     - ssh-add "$SSH_PRIVATE_KEY"
@@ -105,19 +107,11 @@ deploy-backend:
   script:
     - |
       for IP in $INSTANCE_IPS; do
-        echo "Deploying to $IP"
-
-        # Set the env for template substitution
-        export INSTANCE_ID=$IP
-
-        # Generate per-instance docker-compose with correct DB host
         envsubst '${DB_HOST}' < docker-compose.production.yml > docker-compose.yml
 
-        # Copy necessary files
         scp -o StrictHostKeyChecking=no backend/docker-compose.yml ubuntu@$IP:/home/ubuntu/
         scp -o StrictHostKeyChecking=no backend/nginx.conf ubuntu@$IP:/home/ubuntu/
 
-        # SSH into instance and run deployment commands
         ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
           docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
           docker pull $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
@@ -154,4 +148,3 @@ deploy-frontend:
 
         docker run -p 8080:80 --mount type=bind,src=./dist/,dst=/usr/share/nginx/html -d nginx
       EOF
-  when: manual
