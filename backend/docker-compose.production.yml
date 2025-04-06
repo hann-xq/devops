@@ -1,0 +1,47 @@
+services:      
+  php-backend:
+    container_name: php-backend
+    image: ./backend
+    environment:
+      APP_ENV: production
+      APP_DEBUG: true
+      DB_CONNECTION: pgsql
+      DB_HOST: ${DB_HOST}
+      DB_PORT: 5432
+      DB_DATABASE: laravel
+      DB_USERNAME: postgres
+      DB_PASSWORD: password
+    restart: always
+    networks:
+      - laravel_network
+
+  nginx-webserver:
+    container_name: nginx-webserver
+    image: nginx
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - 8000:80
+    depends_on:
+      - php-backend
+    networks:
+      - laravel_network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "nginx-webserver" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  seeder-app:
+    container_name: seeder-app
+    image: ./seed-application
+    environment:
+      - WEBSERVER_URL=http://nginx-webserver/api/goals
+    depends_on:
+      nginx-webserver:
+        condition: service_healthy
+    networks:
+      - laravel_network
+
+networks:
+  laravel_network:
