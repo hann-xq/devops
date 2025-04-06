@@ -139,6 +139,41 @@ resource "aws_key_pair" "aws_key_pair" {
    }
  }
 
+ resource "aws_s3_bucket" "bucket" {
+  bucket = "exam-bucket"
+
+  tags = {
+    Name        = "DevOps exam bucket"
+    Environment = "Dev"
+  }
+}
+
+resource "aws_s3_bucket_website_configuration" "web-config" {
+  bucket =    aws_s3_bucket.bucket.id
+
+  index_document {
+    suffix = "index.html"
+  }
+}
+
+resource "aws_s3_bucket_acl" "bucket_acl" {
+  bucket = aws_s3_bucket.bucket.id
+  acl    = "public-read"
+}
+
+resource "aws_s3_bucket_public_access_block" "example" {
+  bucket = aws_s3_bucket.example.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
  output "ec2_global_ips" {
   value = ["${aws_instance.app_server.*.public_ip}"]
+}
+
+output "s3_website_url" {
+  value = aws_s3_bucket.bucket.bucket
 }
