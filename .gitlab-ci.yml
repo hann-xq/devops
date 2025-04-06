@@ -2,6 +2,7 @@ stages:
   - install
   - test
   - build
+  - deploy
 
 cache:
   - key: 
@@ -39,7 +40,7 @@ install-backend:
     - chmod 600 .env
     - php artisan key:generate
 
-backend-test:
+test-backend:
   image: php:8.4-fpm
   stage: test
   dependencies:
@@ -49,7 +50,33 @@ backend-test:
     - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
     - php artisan test
 
-frontend-build:
+build-backend:
+  image: docker
+  stage: build
+  variables:
+    IMAGE_TAG: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
+  services: 
+    - docker:dind 
+  script:
+    - cd backend
+    - echo "$DEPLOY_TOKEN_PASSWORD" | docker login $CI_REGISTRY -u $DEPLOY_TOKEN_USER --password-stdin
+    - docker build -q -t $IMAGE_TAG .
+    - docker push $IMAGE_TAG
+
+build-seeder:
+  image: docker
+  stage: build
+  variables:
+    IMAGE_TAG: $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
+  services: 
+    - docker:dind 
+  script:
+    - cd seed-application
+    - echo "$DEPLOY_TOKEN_PASSWORD" | docker login $CI_REGISTRY -u $DEPLOY_TOKEN_USER --password-stdin
+    - docker build -q -t $IMAGE_TAG .
+    - docker push $IMAGE_TAG
+
+build-frontend:
   image: node:20.11.0
   stage: build
   dependencies:
@@ -61,3 +88,42 @@ frontend-build:
     paths:
       - frontend/dist/
     expire_in: 7 days
+
+deploy-backend:
+  stage: deploy
+  script:
+    - 'command -v ssh-agent >/dev/null || ( apt-get update -y && apt-get install openssh-client -y )'
+    - eval $(ssh-agent -s)
+    - chmod 400 "$SSH_PRIVATE_KEY"
+    - ssh-add "$SSH_PRIVATE_KEY"
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+
+    - scp -o StrictHostKeyChecking=no -r backend/docker-compose.yml ubuntu@$EC2_IP:/home/ubuntu/
+    - scp -o StrictHostKeyChecking=no -r backend/nginx.conf ubuntu@$EC2_IP:/home/ubuntu/
+    - |
+      ssh -o StrictHostKeyChecking=no ubuntu@$EC2_IP << EOF
+        docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
+        docker pull $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
+
+        docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
+        
+        docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
+        docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest
+
+        docker compose up -d
+      EOF
+  when: manual
+
+deploy-frontend:
+  stage: deploy
+  dependencies:
+    - build-frontend
+  before_script:
+    - apt-get update && apt-get install -y openssh-client
+    - mkdir -p ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+  script:
+    - scp -o StrictHostKeyChecking=no -r frontend/dist/* ubuntu@$EC2_IP:/var/www/html/
+  when: manual

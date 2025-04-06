@@ -115,13 +115,14 @@ resource "tls_private_key" "pk" {
   rsa_bits  = 4096
 }
 
-resource "aws_key_pair" "generated_key" {
-  key_name   = "key"
+resource "aws_key_pair" "aws_key_pair" {
+  key_name   = "exam_key"
   public_key = tls_private_key.pk.public_key_openssh
-   
-   provisioner "local-exec" {
+
+  provisioner "local-exec" {
     command = "echo '${tls_private_key.pk.private_key_pem}' > ./key.pem"
   }
+
 }
 
 resource "aws_autoscaling_group" "ag_exam" {
@@ -149,29 +150,6 @@ resource "aws_autoscaling_group" "ag_exam" {
 
 }
 
-resource "aws_iam_role" "ec2_role" {
-  name               = "ec2-role"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
-        Principal = {
-          Service = "ec2.amazonaws.com"
-        }
-      },
-    ]
-  })
-}
-
-resource "aws_iam_instance_profile" "ec2_profile" {
-  name = "my-ec2-profile"
-  role = aws_iam_role.ec2_role.name
-}
-
-
-
  resource "aws_launch_template" "instance" {
   name_prefix   = "app_instance"
   image_id           = "ami-0f9de6e2d2f067fca"
@@ -182,6 +160,7 @@ resource "aws_iam_instance_profile" "ec2_profile" {
     name = aws_iam_instance_profile.ec2_profile.name
   }
 
+    user_data = file("userdata.tpl")
   user_data = base64encode(templatefile("userdata.tpl",{repo_url=var.repo_url}))
 
   network_interfaces {
@@ -193,6 +172,11 @@ resource "aws_iam_instance_profile" "ec2_profile" {
     Name = "MyServer"
    }
  }
+
+ output "ec2_global_ips" {
+  value = ["${aws_instance.app_server.*.public_ip}"]
+}
+
 
  resource "aws_autoscaling_policy" "ag_policy" {
   name                   = "cpu-scale-out-policy"
@@ -324,4 +308,12 @@ resource "aws_security_group" "db_sg" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
+}
+
+ output "ec2_global_ips" {
+  value = ["${aws_instance.app_server.*.public_ip}"]
+}
+
+output "rds_endpoint" {
+  value = aws_db_instance.database.endpoint
 }
