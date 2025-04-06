@@ -89,29 +89,64 @@ build-frontend:
       - frontend/dist/
     expire_in: 7 days
 
+prepare-production-env:
+  stage: build
+  script:
+    - terraform output -json > tf_output.json
+    - cd backend
+    - cp .env .env
+    - sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=pgsql/' .env
+    - echo "DB_HOST=$DB_HOST" >> .env
+    - echo "DB_PORT=5432" >> .env
+  artifacts:
+    paths:
+      - backend/.env.production
+    expire_in: 1 hour
+  only:
+    - main  
+
+prepare-production-env:
+  stage: build
+  script:
+    - terraform output -json > tf_output.json
+    - DB_HOST=$(jq -r '.rds_endpoint.value' tf_output.json | cut -d':' -f1)
+    - cd backend
+    - cp .env.example .env.production  # Important: Use .env.production, not overwriting .env
+    - sed -i 's/DB_CONNECTION=.*/DB_CONNECTION=pgsql/' .env.production
+    - echo "DB_HOST=$DB_HOST" >> .env.production
+    - echo "DB_PORT=5432" >> .env.production
+    - echo "DB_DATABASE=db_td" >> .env.production
+    - echo "DB_USERNAME=$TF_VAR_db_username" >> .env.production  # From CI variables
+    - echo "DB_PASSWORD=$TF_VAR_db_password" >> .env.production  # From CI variables
+  artifacts:
+    paths:
+      - backend/.env.production
+    expire_in: 1 hour
+  only:
+    - main
+
 deploy-backend:
   stage: deploy
+  dependencies:
+    - prepare-production-env
   script:
     - 'command -v ssh-agent >/dev/null || ( apt-get update -y && apt-get install openssh-client -y )'
     - eval $(ssh-agent -s)
     - chmod 400 "$SSH_PRIVATE_KEY"
     - ssh-add "$SSH_PRIVATE_KEY"
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
+    
+    # Process docker-compose.yml with env vars
+    - sed "s|image: backend|image: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG|" docker-compose.yml > docker-compose.prod.yml
+    
+    # Deploy files
+    - scp -o StrictHostKeyChecking=no docker-compose.prod.yml ubuntu@$EC2_IP:/home/ubuntu/docker-compose.yml
+    - scp -o StrictHostKeyChecking=no backend/.env.production ubuntu@$EC2_IP:/home/ubuntu/backend/.env
+    - scp -o StrictHostKeyChecking=no nginx.conf ubuntu@$EC2_IP:/home/ubuntu/
 
-    - scp -o StrictHostKeyChecking=no -r backend/docker-compose.yml ubuntu@$EC2_IP:/home/ubuntu/
-    - scp -o StrictHostKeyChecking=no -r backend/nginx.conf ubuntu@$EC2_IP:/home/ubuntu/
     - |
       ssh -o StrictHostKeyChecking=no ubuntu@$EC2_IP << EOF
-        docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
-        docker pull $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
-
-        docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
-        
-        docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
-        docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest
-
-        docker compose up -d
+        docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" registry.gitlab.com
+        docker compose -f /home/ubuntu/docker-compose.yml up -d --force-recreate
       EOF
   when: manual
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 sudo apt update 
-sudo apt install -y git curl
+sudo apt install -y git curla
 
 # nmv installation
 #curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -

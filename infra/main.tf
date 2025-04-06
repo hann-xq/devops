@@ -115,8 +115,8 @@ resource "tls_private_key" "pk" {
   rsa_bits  = 4096
 }
 
-resource "aws_key_pair" "aws_key_pair" {
-  key_name   = "exam_key"
+resource "aws_key_pair" "generetad_key" {
+  key_name   = "key"
   public_key = tls_private_key.pk.public_key_openssh
 
   provisioner "local-exec" {
@@ -154,14 +154,9 @@ resource "aws_autoscaling_group" "ag_exam" {
   name_prefix   = "app_instance"
   image_id           = "ami-0f9de6e2d2f067fca"
   instance_type = "t2.micro"
-  key_name = aws_key_pair.generated_key.key_name
+  key_name = aws_key_pair.generetad_key.key_name
 
-  iam_instance_profile {
-    name = aws_iam_instance_profile.ec2_profile.name
-  }
-
-    user_data = file("userdata.tpl")
-  user_data = base64encode(templatefile("userdata.tpl",{repo_url=var.repo_url}))
+  user_data = base64encode(file("userdata.tpl"))
 
   network_interfaces {
     associate_public_ip_address = true  
@@ -173,10 +168,18 @@ resource "aws_autoscaling_group" "ag_exam" {
    }
  }
 
- output "ec2_global_ips" {
-  value = ["${aws_instance.app_server.*.public_ip}"]
+ # First add this data source to find instances created by your ASG
+data "aws_instances" "asg_instances" {
+  filter {
+    name   = "tag:aws:autoscaling:groupName"
+    values = [aws_autoscaling_group.ag_exam.name]
+  }
+  depends_on = [aws_autoscaling_group.ag_exam]
 }
 
+output "ec2_global_ips" {
+  value = data.aws_instances.asg_instances.public_ips
+}
 
  resource "aws_autoscaling_policy" "ag_policy" {
   name                   = "cpu-scale-out-policy"
@@ -273,8 +276,8 @@ resource "aws_db_instance" "database" {
   engine_version       = "12"
   instance_class       = "db.t3.micro"
   
-  username             = var.db_username
-  password             = var.db_password
+  username             = "postgres"
+  password             = "password"
   multi_az                    = true
   skip_final_snapshot  = true
   vpc_security_group_ids = [aws_security_group.db_sg.id] 
@@ -310,10 +313,11 @@ resource "aws_security_group" "db_sg" {
   }
 }
 
- output "ec2_global_ips" {
-  value = ["${aws_instance.app_server.*.public_ip}"]
-}
-
 output "rds_endpoint" {
   value = aws_db_instance.database.endpoint
+}
+
+output "rds_hostname" {
+  value       = split(":", aws_db_instance.database.endpoint)[0]  # Removes port
+  description = "RDS hostname only"
 }
