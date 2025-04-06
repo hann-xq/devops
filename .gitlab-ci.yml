@@ -1,9 +1,9 @@
 stages:
   - install
-  - test
+  # - test
   - build
   - deploy
-  - cleanup
+  # - cleanup
 
 # cache:
 #   - key: 
@@ -19,14 +19,14 @@ stages:
 #       - backend/database/database.sqlite
 
 install-frontend:
-  # image: node:20.11.0
-  # stage: install
-  # script:
-  #   - cd frontend
-  #   - apt update
-  #   - npm install
+  image: node:20.11.0
+  stage: install
+  script:
+    - cd frontend
+    - apt update
+    - npm install
 
-install-backend:
+# install-backend:
   # image: php:8.4-fpm
   # stage: install
   # script:
@@ -41,7 +41,7 @@ install-backend:
   #   - chmod 600 .env
   #   - php artisan key:generate
 
-test-backend:
+# test-backend:
   # image: php:8.4-fpm
   # stage: test
   # dependencies:
@@ -51,7 +51,7 @@ test-backend:
   #   - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
   #   - php artisan test
 
-build-backend:
+# build-backend:
   # image: docker
   # stage: build
   # variables:
@@ -64,7 +64,7 @@ build-backend:
   #   - docker build -q -t $IMAGE_TAG .
   #   - docker push $IMAGE_TAG
 
-build-seeder:
+# build-seeder:
   # image: docker
   # stage: build
   # variables:
@@ -78,17 +78,17 @@ build-seeder:
   #   - docker push $IMAGE_TAG
 
 build-frontend:
-  # image: node:20.11.0
-  # stage: build
-  # dependencies:
-  #   - install-frontend
-  # script:
-  #   - cd frontend
-  #   - npm run build
-  # artifacts:
-  #   paths:
-  #     - frontend/dist/
-  #   expire_in: 7 days
+  image: node:20.11.0
+  stage: build
+  dependencies:
+    - install-frontend
+  script:
+    - cd frontend
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+    expire_in: 7 days
 
 deploy-backend:
   stage: deploy
