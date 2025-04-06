@@ -3,7 +3,6 @@ stages:
   - test
   - build
   - deploy
-  - cleanup
 
 cache:
   - key: 

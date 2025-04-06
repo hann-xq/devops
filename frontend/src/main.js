@@ -58,20 +58,7 @@ function screenLoop() {
  */
 async function loadFromAPI() {
   let success = true;
-  // let ip = await getEC2PublicIP();  
-  // let apiUrl = 'http://127.0.0.1:8000/api'; 
   const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
-
-  //if (ip) {
-  //    apiUrl = `http://${ip}:8000/api`;
-  //} else {
-  //    // If no EC2 IP, use the local IP (only for local development)
-  //    const localIp = window.location.hostname;  
-  //    if (localIp) {
-  //        apiUrl = `http://${localIp}:8000/api`;
-  //    }
-  //}
-
 
   try {
     const response = await fetch(`${apiUrl}/percentage`);
@@ -91,21 +78,6 @@ async function loadFromAPI() {
 
   return success;
 }
-
-/**
- * Fetches the EC2 public IP
- */
-async function getEC2PublicIP() {
-  try {
-      const response = await fetch('http://169.254.169.254/latest/meta-data/public-ipv4');
-      const ip = await response.text();
-      return ip;
-  } catch (error) {
-      console.error("Error fetching EC2 IP:", error);
-      return null; // Return null if IP fetch fails
-  }
-}
-
 
 /**
  * Creates all cards for the goals.

@@ -165,7 +165,6 @@ resource "aws_s3_bucket_public_access_block" "publiceaccess" {
 resource "aws_s3_bucket_acl" "bucket_acl" {
   depends_on = [
     aws_s3_bucket_ownership_controls.ownership,
-    #aws_s3_bucket_public_access_block.publiceaccess,
   ]
 
   bucket = aws_s3_bucket.bucket.id
