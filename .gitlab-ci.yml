@@ -141,5 +141,11 @@ deploy-frontend:
 destroy-infrastructure:
   stage: cleanup
   script:
+    - apt-get update && apt-get install -y curl unzip grep
+    - curl -fsSL https://releases.hashicorp.com/terraform/1.6.6/terraform_1.6.6_linux_amd64.zip -o terraform.zip
+    - unzip terraform.zip
+    - mv terraform /usr/local/bin/
+    - terraform version
+
     - terraform destroy
   when: manual
