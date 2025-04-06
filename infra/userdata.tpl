@@ -27,6 +27,7 @@ sudo tee /etc/apt/sources.list.d/docker.list > /dev/nullsudo apt-get update
 # Install Docker
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker ubuntu
 
 # Install Docker Compose
 #sudo apt-get update
