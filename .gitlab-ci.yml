@@ -121,8 +121,8 @@ deploy-backend:
           docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest
 
           docker compose -f docker-compose.yml up -d
-       EOF
-        done
+        EOF
+         done
 
 
 deploy-frontend:
