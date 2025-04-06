@@ -116,7 +116,7 @@ resource "tls_private_key" "pk" {
 }
 
 resource "aws_key_pair" "generetad_key" {
-  key_name   = "key"
+  key_name   = "keys"
   public_key = tls_private_key.pk.public_key_openssh
 
   provisioner "local-exec" {
@@ -127,7 +127,7 @@ resource "aws_key_pair" "generetad_key" {
 
 resource "aws_autoscaling_group" "ag_exam" {
   name                      = "ag-exam"
-  max_size                  = 4
+  max_size                  = 2
   min_size                  = 2
   health_check_grace_period = 300
   target_group_arns = [aws_lb_target_group.web_tg.arn]  
@@ -286,7 +286,7 @@ resource "aws_db_instance" "database" {
 
 
 resource "aws_db_subnet_group" "subnets_db" {
-  name       = "subnet-gr"
+  name       = "subnet-gr1"
   subnet_ids = [for s in aws_subnet.subnets : s.id]
 
   tags = {

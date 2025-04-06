@@ -101,8 +101,9 @@ deploy-backend:
    
     - |
       for IP in $INSTANCE_IPS; do
-    
-      echo "$PrivateKeyI" > private_key.pem  
+      echo "$PrivateKeyI" 
+      echo "$PrivateKeyI" > private_key.pem 
+      cat private_key.pem
       chmod 400 private_key.pem  
       eval $(ssh-agent -s)  
       ssh-add private_key.pem  
@@ -144,7 +145,9 @@ deploy-frontend:
     
     - |
       for IP in $INSTANCE_IPS; do
-      echo "$PrivateKeyI" > private_key.pem  
+      echo "$PrivateKeyI" 
+      echo "$PrivateKeyI" > private_key.pem 
+      cat private_key.pem
       chmod 400 private_key.pem  
       eval $(ssh-agent -s)  
       ssh-add private_key.pem  
