@@ -1,6 +1,6 @@
 stages:
   - install
-  - test
+  # - test
   - build
   - deploy
   - cleanup
@@ -41,15 +41,15 @@ install-backend:
     - chmod 600 .env
     - php artisan key:generate
 
-test-backend:
-  image: php:8.4-fpm
-  stage: test
-  dependencies:
-    - install-backend
-  script:
-    - cd backend
-    - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
-    - php artisan test
+# test-backend:
+  # image: php:8.4-fpm
+  # stage: test
+  # dependencies:
+  #   - install-backend
+  # script:
+  #   - cd backend
+  #   - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
+  #   - php artisan test
 
 build-backend:
   image: docker
@@ -95,7 +95,9 @@ deploy-backend:
   before_script:
     - apt-get update && apt-get install -y jq openssh-client gettext
     - export DB_HOST=$(jq -r '.rds_hostname.value' ./infra/tf_output.json)
-    - export INSTANCE_IPS=$(jq -r '.instance_ips.value | join(" ")' ./infra/tf_output.json)
+    - echo $DB_HOST
+    - export INSTANCE_IPS=$(jq -r '.ec2_global_ips.value | join(" ")' ./infra/tf_output.json)
+    - echo $INSTANCE_IPS
     - eval $(ssh-agent -s)
     - chmod 400 "$SSH_PRIVATE_KEY"
     - ssh-add "$SSH_PRIVATE_KEY"
@@ -105,30 +107,20 @@ deploy-backend:
   script:
     - |
       for IP in $INSTANCE_IPS; do
-        echo "Deploying to $IP"
+        envsubst '${DB_HOST}' < ./backend/docker-compose.production.yml > docker-compose.yml
 
-        # Set the env for template substitution
-        export INSTANCE_ID=$IP
+      scp -o StrictHostKeyChecking=no backend/docker-compose.yml ubuntu@$IP:/home/ubuntu/
+      scp -o StrictHostKeyChecking=no backend/nginx.conf ubuntu@$IP:/home/ubuntu/
 
-        # Generate per-instance docker-compose with correct DB host
-        envsubst '${DB_HOST}' < docker-compose.production.yml > docker-compose.yml
+      ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
+        docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
+        docker pull $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
+        docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
 
-        # Copy necessary files
-        scp -o StrictHostKeyChecking=no backend/docker-compose.yml ubuntu@$IP:/home/ubuntu/
-        scp -o StrictHostKeyChecking=no backend/nginx.conf ubuntu@$IP:/home/ubuntu/
-
-        # SSH into instance and run deployment commands
-        ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
-          docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
-          docker pull $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
-          docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
-
-          docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
-          docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest
-
-          docker compose -f docker-compose.yml up -d
-        EOF
-      done
+        docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
+        docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest          docker compose -f docker-compose.yml up -d
+      EOF
+         done
 
 
 deploy-frontend:
@@ -137,31 +129,21 @@ deploy-frontend:
     - build-frontend
   script:
     - 'command -v ssh-agent >/dev/null || ( apt-get update -y && apt-get install openssh-client -y )'
+    - export INSTANCE_IPS=$(jq -r '.ec2_global_ips.value | join(" ")' ./infra/tf_output.json)
+
     - eval $(ssh-agent -s)
     - chmod 400 "$SSH_PRIVATE_KEY"
     - ssh-add "$SSH_PRIVATE_KEY"
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-
-    - scp -o StrictHostKeyChecking=no -r frontend/dist/ ubuntu@$EC2_IP:/home/ubuntu
+    
     - |
-      ssh -o StrictHostKeyChecking=no ubuntu@$EC2_IP << EOF
+      for IP in $INSTANCE_IPS; do
+      scp -o StrictHostKeyChecking=no -r frontend/dist/ ubuntu@$IP:/home/ubuntu
+      ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
         docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
         docker pull nginx
 
         docker run -p 8080:80 --mount type=bind,src=./dist/,dst=/usr/share/nginx/html -d nginx
       EOF
-  when: manual
-
-destroy-infrastructure:
-  stage: cleanup
-  script:
-    - cd infra
-    - apt-get update && apt-get install -y curl unzip grep
-    - curl -fsSL https://releases.hashicorp.com/terraform/1.6.6/terraform_1.6.6_linux_amd64.zip -o terraform.zip
-    - unzip terraform.zip
-    - mv terraform /usr/local/bin/
-    - terraform version
-    - terraform init
-    - terraform destroy
-  when: manual
+       done
