@@ -1,4 +1,4 @@
-# Assigment 1 sources
+# Assignment 1. Add data to the backend
 [basch scripting](https://www.baeldung.com/linux/bash-script-file-arguments) 
 
 [parse data](https://serverfault.com/questions/937281/parsing-command-output-in-bash-script)
@@ -10,14 +10,84 @@ used the source to learn how to parse the data
 
 (https://unix.stackexchange.com/questions/709091/removing-percentage-symbol)
 
-# Assigment 2 
+# Assignment 2. Containerization of the applications 
 
-# Assignment 4
+For this assignment, there are 5 containers running in our docker compose: database, php-backend, nginx-webserver, seeder-app, and frontend. The command `./dockerize.sh build` can be used to build the docker images for this assignment, and subsequently, we can use the dockerize script to run and stop the application with the corresponding argument.
+
+How we set it up:
+
+**Database**
+
+- Use postgres image
+- Database name, user, and password set as variables in the docker compose, making sure they are the same as in the php-backend. 
+- Healthcheck [1] is added to make sure the database is healthy
+
+A problem we had when setting this up is that there was an error "role "root" does not exist". We solved that problem by adding `PGUSER: postgres` as a variable, solution found here [2]
+
+**PHP backend**
+
+- Build context is the `backend/` directory
+- Depends on the database, meaning it runs after the database is finished and healthy.
+- In the Dockerfile in the backend directory, we used an entrypoint, that executes `php artisan migrate` after running `php-fpm`, so that the PostgreSQL database is created.
+- We added an `.env.example` file to use as a template to creating an `.env` file, to use in the Dockerfile
+
+**nginx webserver**
+
+- Use the `nginx.conf` file to configure the connection of the webserver to the PHP application and mapping it on the default.conf file in the NGINX image
+- Executes after checking the PHP backend is running and healthy
+
+**Seeder app**
+
+- Use a Dockerfile to execute the `add_data.sh` script, and have a build context of the `seed-application` directory
+- Use an environment variable to pass the webserver URL to the script[3]
+- Execute after the webserver is running and healthy, so that it can make POST requests to the server
+
+**Frontend**
+
+- Map the `dist` folder from running `npm run build` to NGINX. It is on port 8080
+
+[1]: <https://laurent-bel.medium.com/waiting-for-postgresql-to-start-in-docker-compose-c72271b3c74a>
+[2]: <https://github.com/peter-evans/docker-compose-healthcheck/issues/16#issuecomment-1913115843>
+[3]: <https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/>
+
+# Assignment 3. Continuous Integration
+
+The pipeline create for this assignment consists of 3 stages: install, test, and build. 
+
+In the `install` stage, there are two jobs separating the download of the necessary softwares and dependencies for the backend and frontend. These files are cached to make the subsequent jobs in the pipeline execute faster.
+
+In the `install-backend` job, we decided to set up the SQLite database used for testing locally. To do this, we have an `.env.example` file, and copying the contents of it to create an `.env` file. Then, we use the `sed` command (with help of chatGPT) to add the `DB_CONNECTION` and `DB_DATABASE` variables to the `.env` file.
+
+The `test` stage is for testing the backend PHP application, using `php artisan test` and the given php tests.
+
+Lastly, the `build` stage is for building the fronend application using `npm run build`, with the artifacts from it being the `dist` folder.
+
+# Assignment 4. Create an infrastructure to run the application
 [generating ssh keys](https://stackoverflow.com/questions/49743220/how-to-create-an-ssh-key-in-terraform)
 
-# Assigment 5
 
-# Assigment 6
+# Assignment 5. Automate the deployment of applications (Continuous Deployment)
+
+To start, we added 2 jobs in the build stage to build the backend and seed application Docker images after authenticating with the GitLab container registry [4]. After that, both images are pushed to the registry [5]
+
+Next, we connect to the EC2 instance using SSH (code inspired by this [6]). The key pair we use here is generated in the terraform script `main.tf`. The private key is generate and put into a `key.pem` file, which we can copy and paste it in the `SSH_PRIVATE_KEY` [7] variable on GitLab. The terraform script also prints out the IP address of the EC2 instance. To run the deploy-backend job, we need to add that variable before running the job, with key "EC2_IP", and value is the IP address.
+
+Inside the deploy-backend job, copy the docker-compose file with only the backend images and the `nginx.conf` file to be able to run these images inside the EC2 instance, reusing the built images that were built earlier during the build stage. [8]
+
+After creating the backend, we need to build the frontend again to have the new built `dist` folder with the specific IP address of the EC2 instance that we just created. To do this, we used an environment in Vite in the javascript file in the frontend. [9] So, we have the build-frontend-again job to make it easier to do the rebuilding, and the artifact of the job will be then used in the deploy-frontend job. 
+
+For deploying the frontend, we decided to use a S3 bucket in AWS, as we learned it to be reliable method to host static websites. For this job, we need to pass a variable with key "S3_BUCKET_NAME" before running the job. The value for this variable is printed after running terraform apply as "s3_website_url". 
+
+[4]: <https://docs.gitlab.com/user/packages/container_registry/authenticate_with_container_registry/>
+[5]: <https://docs.gitlab.com/user/packages/container_registry/build_and_push_images/>
+[6]: <https://gitlab.com/-/snippets/1952152>
+[7]: <https://docs.gitlab.com/ci/jobs/ssh_keys/>
+[8]: <https://www.baeldung.com/ops/docker-compose-local-image>
+[9]: <https://vite.dev/guide/env-and-mode>
+
+
+# Assignment 6. Create a backend with high availability
+
 [offical terraform documentation](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance.html)
 [postgres setup for the db](https://registry.terraform.io/providers/cyrilgdn/postgresql/latest/docs/resources/postgresql_role.html)
 [helpful tutortial on how to set up the db](https://spacelift.io/blog/terraform-aws-rds)
