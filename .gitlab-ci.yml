@@ -109,19 +109,17 @@ deploy-backend:
       for IP in $INSTANCE_IPS; do
         envsubst '${DB_HOST}' < docker-compose.production.yml > docker-compose.yml
 
-        scp -o StrictHostKeyChecking=no backend/docker-compose.yml ubuntu@$IP:/home/ubuntu/
-        scp -o StrictHostKeyChecking=no backend/nginx.conf ubuntu@$IP:/home/ubuntu/
+      scp -o StrictHostKeyChecking=no backend/docker-compose.yml ubuntu@$IP:/home/ubuntu/
+      scp -o StrictHostKeyChecking=no backend/nginx.conf ubuntu@$IP:/home/ubuntu/
 
-        ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
-          docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
-          docker pull $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
-          docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
+      ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
+        docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
+        docker pull $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
+        docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
 
-          docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
-          docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest
-
-          docker compose -f docker-compose.yml up -d
-        EOF
+        docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
+        docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest          docker compose -f docker-compose.yml up -d
+      EOF
          done
 
 
