@@ -101,11 +101,12 @@ deploy-backend:
    
     - |
       for IP in $INSTANCE_IPS; do
-      cd ./infra
-      eval $(ssh-agent -s)
-      chmod 400 key.pem
-      ssh-add "key.pem"
-      cd ..
+    
+      echo "$PrivateKeyI" > private_key.pem  
+      chmod 400 private_key.pem  
+      eval $(ssh-agent -s)  
+      ssh-add private_key.pem  
+    
       mkdir -p ~/.ssh
       chmod 700 ~/.ssh
         echo $IP
@@ -143,10 +144,10 @@ deploy-frontend:
     
     - |
       for IP in $INSTANCE_IPS; do
-       - eval $(ssh-agent -s)
-      chmod 400 "key.pem"
-      ssh-add "key.pem"
-      cd ..
+      echo "$PrivateKeyI" > private_key.pem  
+      chmod 400 private_key.pem  
+      eval $(ssh-agent -s)  
+      ssh-add private_key.pem  
       mkdir -p ~/.ssh
       chmod 700 ~/.ssh
       scp -o StrictHostKeyChecking=no -r frontend/dist/ ubuntu@$IP:/home/ubuntu
