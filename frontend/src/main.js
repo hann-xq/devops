@@ -58,18 +58,19 @@ function screenLoop() {
  */
 async function loadFromAPI() {
   let success = true;
-  let ip = await getEC2PublicIP();  
-  let apiUrl = 'http://127.0.0.1:8000/api'; 
+  // let ip = await getEC2PublicIP();  
+  // let apiUrl = 'http://127.0.0.1:8000/api'; 
+  const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 
-  if (ip) {
-      apiUrl = `http://${ip}:8000/api`;
-  } else {
-      // If no EC2 IP, use the local IP (only for local development)
-      const localIp = window.location.hostname;  
-      if (localIp) {
-          apiUrl = `http://${localIp}:8000/api`;
-      }
-  }
+  //if (ip) {
+  //    apiUrl = `http://${ip}:8000/api`;
+  //} else {
+  //    // If no EC2 IP, use the local IP (only for local development)
+  //    const localIp = window.location.hostname;  
+  //    if (localIp) {
+  //        apiUrl = `http://${localIp}:8000/api`;
+  //    }
+  //}
 
 
   try {

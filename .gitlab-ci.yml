@@ -116,11 +116,25 @@ deploy-backend:
       EOF
   when: manual
 
+  build-frontend-again:
+  image: node:20.11.0
+  stage: deploy
+  dependencies:
+    - install-frontend
+  variables:
+    VITE_API_URL: "http://$EC2_IP:8000/api"
+  script:
+    - cd frontend
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+
 deploy-frontend:
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
   stage: deploy
   dependencies:
-    - build-frontend
+    - build-frontend-again
   script:
     - aws s3 sync frontend/dist/ s3://$S3_BUCKET_NAME
   when: manual

@@ -178,15 +178,6 @@ resource "aws_s3_bucket_website_configuration" "example" {
   index_document {
     suffix = "index.html"
   }
-
-  routing_rule {
-    condition {
-      key_prefix_equals = "assets/"
-    }
-    redirect {
-      replace_key_prefix_with = "assets/"
-    }
-  }
 }
 
 resource "aws_s3_bucket_policy" "public_read_access" {
