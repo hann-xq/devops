@@ -117,6 +117,7 @@ deploy-backend:
   when: manual
 
 deploy-frontend:
+  image: amazon/aws-cli
   stage: deploy
   dependencies:
     - build-frontend
