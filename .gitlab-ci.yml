@@ -108,8 +108,8 @@ deploy-backend:
 
         docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
         
-        docker tag backend:latest $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
-        docker tag seed-application:latest $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
+        docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
+        docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest
 
         docker compose up -d
       EOF
