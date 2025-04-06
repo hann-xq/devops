@@ -92,7 +92,7 @@ build-frontend:
 
 deploy-backend:
   stage: deploy
-  before_script:
+  script:
     - apt-get update && apt-get install -y jq openssh-client gettext
     - export DB_HOST=$(jq -r '.rds_hostname.value' ./infra/tf_output.json)
     - echo $DB_HOST
@@ -103,13 +103,12 @@ deploy-backend:
     - ssh-add "$SSH_PRIVATE_KEY"
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-
-  script:
     - |
       for IP in $INSTANCE_IPS; do
-        envsubst '${DB_HOST}' < ./backend/docker-compose.production.yml > docker-compose.yml
-
-      scp -o StrictHostKeyChecking=no backend/docker-compose.yml ubuntu@$IP:/home/ubuntu/
+        echo $IP
+        envsubst '${DB_HOST}' < ./backend/docker-compose.production.yml 
+        cat docker-compose.production.yml
+      scp -o StrictHostKeyChecking=no backend/docker-compose.production.yml ubuntu@$IP:/home/ubuntu/
       scp -o StrictHostKeyChecking=no backend/nginx.conf ubuntu@$IP:/home/ubuntu/
 
       ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
@@ -118,7 +117,8 @@ deploy-backend:
         docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
 
         docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
-        docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest          docker compose -f docker-compose.yml up -d
+        docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest          
+        docker compose -f docker-compose.production.yml up -d
       EOF
          done
 
