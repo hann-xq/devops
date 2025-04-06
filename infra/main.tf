@@ -318,6 +318,6 @@ output "rds_endpoint" {
 }
 
 output "rds_hostname" {
-  value       = split(":", aws_db_instance.database.endpoint)[0]  # Removes port
+  value       = split(":", aws_db_instance.database.endpoint)[0] 
   description = "RDS hostname only"
 }
