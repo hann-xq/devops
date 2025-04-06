@@ -113,7 +113,6 @@ deploy-backend:
   stage: deploy
   script:
     - apt-get update && apt-get install -y openssh-client
-    - chmod 600 key.pem
     - mkdir -p ~/.ssh
     - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
     - chmod 600 ~/.ssh/id_rsa
