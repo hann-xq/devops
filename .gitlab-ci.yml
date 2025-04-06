@@ -1,6 +1,5 @@
 variables:
-    IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
-
+  IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
 
 stages:
   - install
@@ -78,46 +77,40 @@ build-frontend:
       - frontend/dist/
     expire_in: 7 days
 
-terraform-setup:
-  image: ubuntu
-  stage: deploy
-  script:
-    # Install terraform
-    - apt-get update && apt-get install -y curl unzip grep
-    - curl -fsSL https://releases.hashicorp.com/terraform/1.6.6/terraform_1.6.6_linux_amd64.zip -o terraform.zip
-    - unzip terraform.zip
-    - mv terraform /usr/local/bin/
-    - terraform version
-
-    - cd infra
-    - echo "address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}\"" > backend.auto.hcl
-    - echo "lock_address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}/lock\"" >> backend.auto.hcl
-    - echo "unlock_address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}/lock\"" >> backend.auto.hcl
-    - echo "username = \"$DEPLOY_TOKEN_USER\"" >> backend.auto.hcl
-    - echo "password = \"$DEPLOY_TOKEN_PASSWORD\"" >> backend.auto.hcl
-    - cat backend.auto.hcl
-    - terraform init -backend-config=backend.auto.hcl
-    - terraform apply
-      #-var gitLab_environment=$CI_COMMIT_BRANCH \
-      #-var username=$CI_DEPLOY_USER \
-      #-var token=$CI_DEPLOY_PASSWORD \
-      #-auto-approve
-    
-    # Get the IP address of the EC2 instance
-    - terraform output | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 > ../ec2_ip.txt
-    - export EC2_IP=$(terraform output | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
-    - echo "EC2 IP is $EC2_IP"
-
-    - chmod 600 key.pem
-  artifacts:
-    paths:
-      - ec2_ip.txt
-      - infra/key.pem
+#terraform-setup:
+#  image: ubuntu
+#  stage: deploy
+#  script:
+#    # Install terraform
+#    - apt-get update && apt-get install -y curl unzip grep
+#    - curl -fsSL https://releases.hashicorp.com/terraform/1.6.6/terraform_1.6.6_linux_amd64.zip -o terraform.zip
+#    - unzip terraform.zip
+#    - mv terraform /usr/local/bin/
+#    - terraform version
+#
+#    - cd infra
+#    - echo "address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}\"" > backend.auto.hcl
+#    - echo "lock_address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}/lock\"" >> backend.auto.hcl
+#    - echo "unlock_address = \"https://gitlab.com/api/v4/projects/68302072/terraform/state/${CI_COMMIT_BRANCH}/lock\"" >> backend.auto.hcl
+#    - echo "username = \"$DEPLOY_TOKEN_USER\"" >> backend.auto.hcl
+#    - echo "password = \"$DEPLOY_TOKEN_PASSWORD\"" >> backend.auto.hcl
+#    - cat backend.auto.hcl
+#    - terraform init -backend-config=backend.auto.hcl
+#    - terraform apply
+#
+#    # Get the IP address of the EC2 instance
+#    - terraform output | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 > ../ec2_ip.txt
+#    - export EC2_IP=$(terraform output | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
+#    - echo "EC2 IP is $EC2_IP"
+#
+#    - chmod 600 key.pem
+#  artifacts:
+#    paths:
+#      - ec2_ip.txt
+#      - infra/key.pem
 
 deploy-backend:
   stage: deploy
-  dependencies:
-    - terraform-setup
   before_script:
     - apt-get update && apt-get install -y openssh-client
     - chmod 600 key.pem
@@ -139,7 +132,6 @@ deploy-backend:
 deploy-frontend:
   stage: deploy
   dependencies:
-    - deploy-backend
     - build-frontend
   before_script:
     - apt-get update && apt-get install -y openssh-client
