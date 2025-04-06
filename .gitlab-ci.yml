@@ -137,6 +137,8 @@ deploy-frontend:
     - build-frontend
   script:
     - 'command -v ssh-agent >/dev/null || ( apt-get update -y && apt-get install openssh-client -y )'
+    - export INSTANCE_IPS=$(jq -r '.instance_ips.value | join(" ")' ./infra/tf_output.json)
+
     - eval $(ssh-agent -s)
     - chmod 400 "$SSH_PRIVATE_KEY"
     - ssh-add "$SSH_PRIVATE_KEY"
@@ -145,23 +147,11 @@ deploy-frontend:
 
     - scp -o StrictHostKeyChecking=no -r frontend/dist/ ubuntu@$EC2_IP:/home/ubuntu
     - |
+      for IP in $INSTANCE_IPS; do
       ssh -o StrictHostKeyChecking=no ubuntu@$EC2_IP << EOF
         docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
         docker pull nginx
 
         docker run -p 8080:80 --mount type=bind,src=./dist/,dst=/usr/share/nginx/html -d nginx
       EOF
-  when: manual
-
-destroy-infrastructure:
-  stage: cleanup
-  script:
-    - cd infra
-    - apt-get update && apt-get install -y curl unzip grep
-    - curl -fsSL https://releases.hashicorp.com/terraform/1.6.6/terraform_1.6.6_linux_amd64.zip -o terraform.zip
-    - unzip terraform.zip
-    - mv terraform /usr/local/bin/
-    - terraform version
-    - terraform init
-    - terraform destroy
   when: manual
