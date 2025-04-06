@@ -117,18 +117,19 @@ deploy-backend:
   when: manual
 
 build-frontend-again:
-image: node:20.11.0
-stage: deploy
-dependencies:
-  - install-frontend
-variables:
-  VITE_API_URL: "http://$EC2_IP:8000/api"
-script:
-  - cd frontend
-  - npm run build
-artifacts:
-  paths:
-    - frontend/dist/
+  image: node:20.11.0
+  stage: deploy
+  dependencies:
+    - install-frontend
+  variables:
+    VITE_API_URL: "http://$EC2_IP:8000/api"
+  script:
+    - cd frontend
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+  when: manual
 
 deploy-frontend:
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
