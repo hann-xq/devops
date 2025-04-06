@@ -43,14 +43,5 @@ services:
     networks:
       - laravel_network
 
-    
-  frontend:
-    container_name: frontend
-    image: nginx
-    volumes:
-      - ./frontend/dist:/usr/share/nginx/html
-    ports:
-      - 8080:80
-
 networks:
   laravel_network:
