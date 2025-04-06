@@ -136,6 +136,9 @@ deploy-frontend:
   stage: deploy
   dependencies:
     - build-frontend-again
+  needs:
+    - job: build-frontend-again
+      artifacts: true
   script:
     - aws s3 sync frontend/dist/ s3://$S3_BUCKET_NAME
   when: manual
