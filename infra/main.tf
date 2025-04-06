@@ -115,25 +115,94 @@ resource "tls_private_key" "pk" {
   rsa_bits  = 4096
 }
 
-resource "aws_key_pair" "generated_key" {
-  key_name   = "key"
+resource "aws_key_pair" "aws_key_pair" {
+  key_name   = "exam_key"
   public_key = tls_private_key.pk.public_key_openssh
-   
-   provisioner "local-exec" {
+
+  provisioner "local-exec" {
     command = "echo '${tls_private_key.pk.private_key_pem}' > ./key.pem"
   }
+
 }
 
  resource "aws_instance" "app_server" {
    ami           = "ami-0f9de6e2d2f067fca"
    instance_type = "t2.micro"
    vpc_security_group_ids = [aws_security_group.web_sg_exam.id]
-   key_name = aws_key_pair.generated_key.key_name
+   key_name = aws_key_pair.aws_key_pair.key_name
    subnet_id  = aws_subnet.subnets["10.0.1.0/24"].id
 
-  user_data = templatefile("userdata.tpl",{repo_url=var.repo_url})
+    user_data = file("userdata.tpl")
 
    tags = {
     Name = "MyServer"
    }
  }
+
+ resource "aws_s3_bucket" "bucket" {
+  bucket = "devops-quynh-ivana-bucket"
+
+  tags = {
+    Name        = "DevOps-exam-bucket"
+  }
+}
+
+resource "aws_s3_bucket_ownership_controls" "ownership" {
+  bucket = aws_s3_bucket.bucket.id
+  rule {
+    object_ownership = "BucketOwnerPreferred"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "publiceaccess" {
+  bucket = aws_s3_bucket.bucket.id
+  block_public_acls       = false
+  block_public_policy     = false
+  ignore_public_acls      = false
+  restrict_public_buckets = false
+}
+
+resource "aws_s3_bucket_acl" "bucket_acl" {
+  depends_on = [
+    aws_s3_bucket_ownership_controls.ownership,
+  ]
+
+  bucket = aws_s3_bucket.bucket.id
+  acl    = "public-read"
+}
+
+resource "aws_s3_bucket_website_configuration" "example" {
+  bucket = aws_s3_bucket.bucket.id
+
+  index_document {
+    suffix = "index.html"
+  }
+}
+
+resource "aws_s3_bucket_policy" "public_read_access" {
+  bucket = aws_s3_bucket.bucket.id
+  policy = <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+   "Principal": "*",
+      "Action": [ "s3:GetObject" ],
+      "Resource": [
+        "${aws_s3_bucket.bucket.arn}",
+        "${aws_s3_bucket.bucket.arn}/*"
+      ]
+    }
+  ]
+}
+EOF
+}
+
+output "ec2_global_ips" {
+  value = ["${aws_instance.app_server.*.public_ip}"]
+}
+
+output "s3_website_url" {
+  value = aws_s3_bucket.bucket.bucket
+}

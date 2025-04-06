@@ -3,14 +3,14 @@ sudo apt update
 sudo apt install -y git curl
 
 # nmv installation
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt-get install -y nodejs  
+#curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+#sudo apt-get install -y nodejs  
+#
+#node -v 
+#npm -v   
 
-node -v 
-npm -v   
-
-sudo git clone ${repo_url}
-cd 13
+#udo git clone ${https://gitlab+deploy-token-7756013:gldt-ih-JNQ7zoiqgJgZpn7c-@gitlab.com/saxionnl/hbo-ict/2.3-devops/2024-2025/exam-regular/13.git}
+#d 13
 
 
 # Add Docker's official GPG key:
@@ -27,18 +27,19 @@ sudo tee /etc/apt/sources.list.d/docker.list > /dev/nullsudo apt-get update
 # Install Docker
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker ubuntu
 
 # Install Docker Compose
-sudo apt-get update
-sudo apt-get install docker-compose-plugin 
-
-sudo bash dockerize.sh build
-
-sudo systemctl enable docker
-sudo systemctl restart docker
-sudo systemctl status docker
-
-sudo bash dockerize.sh run
+#sudo apt-get update
+#sudo apt-get install docker-compose-plugin 
+#
+#sudo bash dockerize.sh build
+#s
+#sudo systemctl enable docker
+#sudo systemctl restart docker
+#sudo systemctl status docker
+#
+#sudo bash dockerize.sh run
 
 
 
