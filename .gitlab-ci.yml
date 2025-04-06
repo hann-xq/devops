@@ -96,7 +96,7 @@ deploy-backend:
     - apt-get update && apt-get install -y jq openssh-client gettext
     - export DB_HOST=$(jq -r '.rds_hostname.value' ./infra/tf_output.json)
     - echo $DB_HOST
-    - export INSTANCE_IPS=$(jq -r '.instance_ips.value | join(" ")' ./infra/tf_output.json)
+    - export INSTANCE_IPS=$(jq -r '.ec2_global_ips.value.value | join(" ")' ./infra/tf_output.json)
     - echo $INSTANCE_IPS
     - eval $(ssh-agent -s)
     - chmod 400 "$SSH_PRIVATE_KEY"
@@ -131,18 +131,18 @@ deploy-frontend:
     - build-frontend
   script:
     - 'command -v ssh-agent >/dev/null || ( apt-get update -y && apt-get install openssh-client -y )'
-    - export INSTANCE_IPS=$(jq -r '.instance_ips.value | join(" ")' ./infra/tf_output.json)
+    - export INSTANCE_IPS=$(jq -r '.ec2_global_ips.value.value | join(" ")' ./infra/tf_output.json)
 
     - eval $(ssh-agent -s)
     - chmod 400 "$SSH_PRIVATE_KEY"
     - ssh-add "$SSH_PRIVATE_KEY"
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-
-    - scp -o StrictHostKeyChecking=no -r frontend/dist/ ubuntu@$EC2_IP:/home/ubuntu
+    
     - |
       for IP in $INSTANCE_IPS; do
-      ssh -o StrictHostKeyChecking=no ubuntu@$EC2_IP << EOF
+      scp -o StrictHostKeyChecking=no -r frontend/dist/ ubuntu@$IP:/home/ubuntu
+      ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
         docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
         docker pull nginx
 
