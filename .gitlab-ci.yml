@@ -94,9 +94,8 @@ deploy-backend:
   stage: deploy
   before_script:
     - apt-get update && apt-get install -y jq openssh-client gettext
-    - terraform output -json > tf_output.json
-    - export DB_HOST=$(jq -r '.rds_hostname.value' tf_output.json)
-    - export INSTANCE_IPS=$(jq -r '.instance_ips.value | join(" ")' tf_output.json)
+    - export DB_HOST=$(jq -r '.rds_hostname.value' ./infra/tf_output.json)
+    - export INSTANCE_IPS=$(jq -r '.instance_ips.value | join(" ")' ./infra/tf_output.json)
     - eval $(ssh-agent -s)
     - chmod 400 "$SSH_PRIVATE_KEY"
     - ssh-add "$SSH_PRIVATE_KEY"
