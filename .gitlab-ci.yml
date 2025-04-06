@@ -122,12 +122,5 @@ deploy-frontend:
   dependencies:
     - build-frontend
   script:
-    - 'command -v ssh-agent >/dev/null || ( apt-get update -y && apt-get install openssh-client -y )'
-    - eval $(ssh-agent -s)
-    - chmod 400 "$SSH_PRIVATE_KEY"
-    - ssh-add "$SSH_PRIVATE_KEY"
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-
-    - aws s3 cp frontend/dist/* s3://$S3_BUCKET_NAME/ --recursive
+    - aws s3 sync frontend/dist/ s3://$S3_BUCKET_NAME
   when: manual
