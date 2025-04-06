@@ -147,6 +147,6 @@ destroy-infrastructure:
     - unzip terraform.zip
     - mv terraform /usr/local/bin/
     - terraform version
-
+    - terraform init
     - terraform destroy
   when: manual
