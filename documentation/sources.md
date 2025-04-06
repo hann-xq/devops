@@ -65,6 +65,7 @@ Lastly, the `build` stage is for building the fronend application using `npm run
 # Assignment 4. Create an infrastructure to run the application
 [generating ssh keys](https://stackoverflow.com/questions/49743220/how-to-create-an-ssh-key-in-terraform)
 
+
 # Assignment 5. Automate the deployment of applications (Continuous Deployment)
 
 To start, we added 2 jobs in the build stage to build the backend and seed application Docker images after authenticating with the GitLab container registry [4]. After that, both images are pushed to the registry [5]
@@ -86,3 +87,9 @@ For deploying the frontend, we decided to use a S3 bucket in AWS, as we learned 
 
 
 # Assignment 6. Create a backend with high availability
+
+[offical terraform documentation](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance.html)
+[postgres setup for the db](https://registry.terraform.io/providers/cyrilgdn/postgresql/latest/docs/resources/postgresql_role.html)
+[helpful tutortial on how to set up the db](https://spacelift.io/blog/terraform-aws-rds)
+
+[resarching and finding compatable engine for the db](https://docs.aws.amazon.com/pdfs/AmazonRDS/latest/UserGuide/rds-ug.pdf#%5B%7B%22num%22%3A10848%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C36%2C213.893%2Cnull%5D)

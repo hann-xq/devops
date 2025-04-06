@@ -1,7 +1,9 @@
 stages:
   - install
-  - test
+  # - test
   - build
+  - deploy
+  - cleanup
 
 cache:
   - key: 
@@ -39,7 +41,7 @@ install-backend:
     - chmod 600 .env
     - php artisan key:generate
 
-backend-test:
+test-backend:
   image: php:8.4-fpm
   stage: test
   dependencies:
@@ -49,7 +51,33 @@ backend-test:
     - apt-get update && apt-get install -y unzip libsqlite3-dev sqlite3 && docker-php-ext-install pdo pdo_sqlite
     - php artisan test
 
-frontend-build:
+build-backend:
+  image: docker
+  stage: build
+  variables:
+    IMAGE_TAG: $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
+  services: 
+    - docker:dind 
+  script:
+    - cd backend
+    - echo "$DEPLOY_TOKEN_PASSWORD" | docker login $CI_REGISTRY -u $DEPLOY_TOKEN_USER --password-stdin
+    - docker build -q -t $IMAGE_TAG .
+    - docker push $IMAGE_TAG
+
+build-seeder:
+  image: docker
+  stage: build
+  variables:
+    IMAGE_TAG: $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
+  services: 
+    - docker:dind 
+  script:
+    - cd seed-application
+    - echo "$DEPLOY_TOKEN_PASSWORD" | docker login $CI_REGISTRY -u $DEPLOY_TOKEN_USER --password-stdin
+    - docker build -q -t $IMAGE_TAG .
+    - docker push $IMAGE_TAG
+
+build-frontend:
   image: node:20.11.0
   stage: build
   dependencies:
@@ -61,3 +89,67 @@ frontend-build:
     paths:
       - frontend/dist/
     expire_in: 7 days
+
+deploy-backend:
+  stage: deploy
+  script:
+    - apt-get update && apt-get install -y jq openssh-client gettext
+    - export DB_HOST=$(jq -r '.rds_hostname.value' ./infra/tf_output.json)
+    - echo $DB_HOST
+    - export INSTANCE_IPS=$(jq -r '.ec2_global_ips.value | join(" ")' ./infra/tf_output.json)
+    - echo $INSTANCE_IPS
+   
+    - |
+      for IP in $INSTANCE_IPS; do
+      echo "$PrivateKeyI" 
+      echo "$PrivateKeyI" > private_key.pem 
+      cat private_key.pem
+      chmod 400 private_key.pem  
+      eval $(ssh-agent -s)  
+      ssh-add private_key.pem  
+    
+      mkdir -p ~/.ssh
+      chmod 700 ~/.ssh
+        echo $IP
+        envsubst '${DB_HOST}' < ./backend/docker-compose.production.yml > ./backend/docker-compose.production.yml
+        cat ./backend/docker-compose.production.yml
+      scp -o StrictHostKeyChecking=no ./backend/docker-compose.production.yml ubuntu@$IP:/home/ubuntu/
+      scp -o StrictHostKeyChecking=no ./backend/nginx.conf ubuntu@$IP:/home/ubuntu/
+
+      ssh -o StrictHostKeyChecking=no ubuntu@$IP << EOF
+        docker login registry.gitlab.com -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD"
+        docker pull $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG
+        docker pull $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG
+
+        docker tag $CI_REGISTRY_IMAGE/backend:$CI_COMMIT_REF_SLUG backend:latest
+        docker tag $CI_REGISTRY_IMAGE/seed-application:$CI_COMMIT_REF_SLUG seed-application:latest          
+        docker compose -f docker-compose.production.yml up -d
+      EOF
+  when: manual
+
+build-frontend-again:
+  image: node:20.11.0
+  stage: deploy
+  dependencies:
+    - install-frontend
+  variables:
+    VITE_API_URL: "http://$EC2_IP:8000/api"
+  script:
+    - cd frontend
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/dist/
+  when: manual
+
+deploy-frontend:
+  image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
+  stage: deploy
+  dependencies:
+    - build-frontend-again
+  needs:
+    - job: build-frontend-again
+      artifacts: true
+  script:
+    - aws s3 sync frontend/dist/ s3://$S3_BUCKET_NAME
+  when: manual

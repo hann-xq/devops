@@ -1,17 +1,6 @@
 #!/bin/bash
 sudo apt update 
-sudo apt install -y git curl
-
-# nmv installation
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt-get install -y nodejs  
-
-node -v 
-npm -v   
-
-sudo git clone ${repo_url}
-cd 13
-
+sudo apt install -y git curla
 
 # Add Docker's official GPG key:
 sudo apt  -y install ca-certificates curl
@@ -27,18 +16,12 @@ sudo tee /etc/apt/sources.list.d/docker.list > /dev/nullsudo apt-get update
 # Install Docker
 sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-
-# Install Docker Compose
-sudo apt-get update
-sudo apt-get install docker-compose-plugin 
-
-sudo bash dockerize.sh build
+sudo usermod -aG docker ubuntu
 
 sudo systemctl enable docker
 sudo systemctl restart docker
 sudo systemctl status docker
 
-sudo bash dockerize.sh run
 
 
 
