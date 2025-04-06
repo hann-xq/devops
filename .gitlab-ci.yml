@@ -3,6 +3,7 @@ stages:
   - test
   - build
   - deploy
+  - cleanup
 
 cache:
   - key: 
@@ -135,4 +136,10 @@ deploy-frontend:
 
         docker run -p 8080:80 --mount type=bind,src=./dist/,dst=/usr/share/nginx/html -d nginx
       EOF
+  when: manual
+
+destroy-infrastructure:
+  stage: cleanup
+  script:
+    - terraform destroy
   when: manual
