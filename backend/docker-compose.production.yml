@@ -1,7 +1,7 @@
 services:      
   php-backend:
     container_name: php-backend
-    image: backend:latest
+    image: ./backend
     environment:
       APP_ENV: production
       APP_DEBUG: true
@@ -11,9 +11,6 @@ services:
       DB_DATABASE: laravel
       DB_USERNAME: postgres
       DB_PASSWORD: password
-    depends_on:
-      database:
-        condition: service_healthy
     restart: always
     networks:
       - laravel_network
@@ -37,7 +34,7 @@ services:
 
   seeder-app:
     container_name: seeder-app
-    image: seed-application:latest
+    image: ./seed-application
     environment:
       - WEBSERVER_URL=http://nginx-webserver/api/goals
     depends_on:
